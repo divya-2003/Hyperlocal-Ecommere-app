@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Loader2, MessageCircle, RefreshCw, Search, SkipForward } from "lucide-react";
 import { useAuth } from "@/lib/store";
 import { pendingWhatsAppFn, prepareWhatsAppFn, updateWhatsAppFn } from "@/lib/whatsapp-promo.functions";
-import { indiaDay, type PromoCustomer, WHATSAPP_DAILY_LIMIT } from "@/lib/whatsapp-promo.shared";
+import { indiaDay, type PromoCustomer, type PromoQueue, WHATSAPP_DAILY_LIMIT } from "@/lib/whatsapp-promo.shared";
 import { whatsappMessage } from "@/lib/whatsapp-link";
 import { WhatsAppProductPicker } from "@/components/admin/WhatsAppProductPicker";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ function WhatsAppRecommendations() {
   const fetch = useServerFn(pendingWhatsAppFn);
   const prepare = useServerFn(prepareWhatsAppFn);
   const update = useServerFn(updateWhatsAppFn);
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [page, setPage] = useState(1);
@@ -39,6 +40,13 @@ function WhatsAppRecommendations() {
   const query = useQuery({ queryKey: ["whatsapp-promos", adminToken, debounced, page], queryFn: () => fetch({ data: { token: adminToken ?? "", search: debounced, page } }), enabled: Boolean(adminToken), retry: false, refetchOnWindowFocus: true, refetchInterval: 60_000 });
   useEffect(() => { const timer = window.setTimeout(() => { setDebounced(search); setPage(1); }, 300); return () => window.clearTimeout(timer); }, [search]);
   useEffect(() => { if (query.data && query.data.page !== page) setPage(query.data.page); }, [query.data, page]);
+  useEffect(() => {
+    const dayMs = 86_400_000;
+    const offset = 19_800_000;
+    const nextMidnight = (Math.floor((Date.now() + offset) / dayMs) + 1) * dayMs - offset;
+    const timer = window.setTimeout(() => { void query.refetch(); }, nextMidnight - Date.now() + 100);
+    return () => window.clearTimeout(timer);
+  }, [query.data?.summary.day]);
   const data = query.data;
   const capped = (data?.summary.sent ?? 0) >= WHATSAPP_DAILY_LIMIT;
   const productFor = (c: PromoCustomer) => selected[c.id] ?? c.productId ?? "";
@@ -60,9 +68,12 @@ function WhatsAppRecommendations() {
     const { customer, action, productId } = confirmation;
     busyRef.current = true; setBusy(customer.id);
     try {
-      await update({ data: { token: adminToken, userId: customer.id, action, ...(productId ? { productId } : {}) } });
+      const result = await update({ data: { token: adminToken, userId: customer.id, action, ...(productId ? { productId } : {}) } });
       // A row is removed only after its database transaction succeeds.
-      query.client;
+      queryClient.setQueryData<PromoQueue>(["whatsapp-promos", adminToken, debounced, page], current => current ? {
+        ...current, customers: current.customers.filter(c => c.id !== customer.id), total: Math.max(0, current.total - 1),
+        summary: { ...current.summary, sent: result.sent, pending: Math.max(0, current.summary.pending - 1), skipped: current.summary.skipped + (action === "skip" ? 1 : 0) },
+      } : current);
       setConfirmation(null);
       toast.success(action === "sent" ? "Message marked as sent" : "Customer skipped");
       await query.refetch();
