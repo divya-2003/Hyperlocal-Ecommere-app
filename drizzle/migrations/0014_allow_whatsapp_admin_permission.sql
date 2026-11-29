@@ -1,0 +1,2 @@
+ALTER TABLE public.admin_access DROP CONSTRAINT admin_access_permissions_valid;
+ALTER TABLE public.admin_access ADD CONSTRAINT admin_access_permissions_valid CHECK (permissions <@ ARRAY['dashboard','inventory','warehouse','ai','alerts','notifications','orders','refunds','feedback','delivery','logistics','print','partners','combos','promos','requests','sales','reports','recommendations','sub_admins','account','whatsapp_promos']::text[]);

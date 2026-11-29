@@ -5,7 +5,8 @@ import { indiaDay } from "./whatsapp-promo.shared";
 
 const url = process.env["SUPABASE_URL"];
 const key = process.env["SUPABASE_SERVICE_ROLE_KEY"];
-const integration = url && key ? describe : describe.skip;
+// Explicit opt-in: these tests create and clean isolated records in the connected database.
+const integration = process.env["WHATSAPP_DB_TESTS"] === "1" && url && key ? describe : describe.skip;
 
 integration("WhatsApp database transactions (isolated fixtures, cleaned after tests)", () => {
   const client = createClient(url ?? "http://localhost", key ?? "missing", { auth: { persistSession: false, autoRefreshToken: false } });

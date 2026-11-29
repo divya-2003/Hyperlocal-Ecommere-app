@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { whatsappChatUrl, whatsappMessage, whatsappPhone } from "./whatsapp-link";
 import { activePromoProduct, indiaDay, promoEligible, recommendPromoProduct, WHATSAPP_DAILY_LIMIT, type PromoProduct } from "./whatsapp-promo.shared";
+import { canOpenAdminPath, permissionForAdminPath } from "./admin-access.shared";
 
 const now = new Date("2026-11-23T05:07:00Z");
 const customer = { whatsapp_marketing_opt_in: true, whatsapp_marketing_opt_in_at: "2026-11-20T00:00:00Z", created_at: "2026-11-22T05:07:00Z", promo_sent_at: null, promo_skipped: false };
@@ -36,4 +37,9 @@ describe("WhatsApp links and India day", () => {
   it("rejects invalid link generation", () => expect(() => whatsappChatUrl("", "hello")).toThrow());
   it("changes day at India midnight", () => { expect(indiaDay(new Date("2026-11-22T18:29:59Z"))).toBe("2026-11-22"); expect(indiaDay(new Date("2026-11-22T18:30:00Z"))).toBe("2026-11-23"); });
   it("enforces the requested configured maximum", () => expect(WHATSAPP_DAILY_LIMIT).toBe(25));
+});
+describe("WhatsApp admin permissions", () => {
+  it("maps the campaign to its independent permission", () => expect(permissionForAdminPath("/admin/whatsapp-recommendations")).toBe("whatsapp_promos"));
+  it("refuses unrelated customer permissions", () => expect(canOpenAdminPath({ isSuperAdmin: false, permissions: ["customers"] }, "/admin/whatsapp-recommendations")).toBe(false));
+  it("allows explicitly authorized sub-admins", () => expect(canOpenAdminPath({ isSuperAdmin: false, permissions: ["whatsapp_promos"] }, "/admin/whatsapp-recommendations")).toBe(true));
 });
