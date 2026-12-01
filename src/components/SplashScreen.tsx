@@ -31,8 +31,8 @@ const SERVICES: Service[] = [
 
 const BRAND_MS = 1800;     // navy wordmark splash
 const BRAND_FADE_MS = 450; // navy → white crossfade
-const STEP_MS = 560;       // time each service stays on screen
-const OUT_MS = 500;        // white intro → home fade
+const STEP_MS = 280;       // time each service stays on screen (9 slides + fade < 3s)
+const OUT_MS = 450;        // white intro → home fade
 
 type Phase = "brand" | "intro" | "out" | "gone";
 
@@ -80,9 +80,9 @@ export function SplashScreen() {
 
     later(() => setPhase("intro"), BRAND_MS);
     SERVICES.forEach((_, i) => {
-      if (i > 0) later(() => setStep(cur => Math.max(cur, i)), BRAND_MS + BRAND_FADE_MS + i * STEP_MS);
+      if (i > 0) later(() => setStep(cur => Math.max(cur, i)), BRAND_MS + i * STEP_MS);
     });
-    const introEnd = BRAND_MS + BRAND_FADE_MS + SERVICES.length * STEP_MS + 250;
+    const introEnd = BRAND_MS + SERVICES.length * STEP_MS; // all 9 slides finish within 3s
     later(() => setPhase("out"), introEnd);
     later(() => setPhase("gone"), introEnd + OUT_MS);
     return clearTimers;
@@ -119,12 +119,6 @@ export function SplashScreen() {
           <p className="mt-10 max-w-xs text-base font-semibold leading-snug text-muted-foreground/80">
             Shop groceries, fashion, electronics, food, rides and more — all in one app
           </p>
-
-          <div aria-hidden="true" className="mt-6 flex items-center gap-1.5">
-            {SERVICES.map((s, i) => (
-              <span key={s.title} className={`h-1.5 rounded-full transition-all duration-300 ${i === step ? "w-5 bg-foreground/70" : "w-1.5 bg-foreground/15"}`} />
-            ))}
-          </div>
 
           {phase === "intro" && (
             <button
