@@ -137,6 +137,27 @@
   100% { transform: translateX(300%); }
 }
 
+/* Opening intro: each service icon blurs/scales in, then a light shine sweeps across it. */
+@keyframes intro-icon {
+  0%   { opacity: 0; transform: scale(0.7); filter: blur(6px); }
+  55%  { opacity: 1; transform: scale(1.06); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+@keyframes intro-text {
+  0%   { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes intro-shine {
+  0%   { transform: translateX(0) skewX(-20deg); }
+  100% { transform: translateX(350%) skewX(-20deg); }
+}
+.animate-intro-icon { animation: intro-icon 0.42s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+.animate-intro-text { animation: intro-text 0.32s ease-out both; }
+.intro-shine {
+  background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.55), transparent);
+  animation: intro-shine 0.6s ease-out 0.12s both;
+}
+
 @layer utilities {
   .animate-splash-pop { animation: splash-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
   .animate-splash-rise { animation: splash-rise 0.6s ease-out 0.25s both; }

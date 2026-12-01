@@ -37,3 +37,4 @@
 - Partner Studio (furniture sellers and service providers) reuses the signed supplier token with a studio:<partnerId> vendor ref; every Studio server function re-resolves the partner from the token and its supplier_phone and checks the business kind server-side, so sellers only ever reach their own business and allowed sections.
 - Admin server functions authorize with requireActiveAdmin or requireAdminPermission (admin-session.server), never the token signature alone, so disabling a sub-admin takes effect on the next request.
 - Seller-triggered customer notifications use fixed wording and only reach customers who already contacted that business; seller-typed text is shown inside the app, never pushed.
+- The opening sequence (SplashScreen) plays once per browser session: navy brand splash, then the white service intro for customers only (portals and reduced-motion visitors skip it); its start time lives at module scope so remounts resume instead of cancelling it.
