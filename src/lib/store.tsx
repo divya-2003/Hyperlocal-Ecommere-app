@@ -18,6 +18,7 @@ import { addWishlistFn, removeWishlistFn, mergeWishlistFn } from "./wishlist.fun
 import { getSavedCartFn, saveCartFn } from "./cart.functions";
 import { mergeCartLines } from "./cart-merge";
 import { locationHasQuick } from "./delivery-tier";
+import { ownsSelectedLocation } from "./location-owner";
 import { checkManyServiceabilityFn } from "./serviceability.functions";
 import { listDriverAvailabilityFn, setDriverAvailabilityFn } from "./drivers.functions";
 import { getCustomerProfileFn, saveCustomerProfileFn, saveCustomerAddressesFn } from "./customer.functions";
@@ -497,6 +498,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           localStorage.removeItem("qk_addresses");
           localStorage.removeItem("qk_delivery_addresses");
           localStorage.removeItem("qk_addresses_owner");
+          localStorage.removeItem("qk_location");
+          localStorage.removeItem("qk_location_owner");
         } catch { /* noop */ }
       }
     },
@@ -1212,7 +1215,9 @@ type LocationCtx = {
 const LocationContext = createContext<LocationCtx | null>(null);
 
 export function LocationProvider({ children }: { children: ReactNode }) {
-  const { customerToken, user } = useAuth();
+  const { customerToken, user, ready: authReady } = useAuth();
+  const currentOwner = customerToken && user?.phone ? user.phone : "guest";
+  const [locationOwner, setLocationOwner] = useState<string | null>(null);
   const [location, setLoc] = useState<SavedLocation | null>(null);
   const [savedAddresses, setSaved] = useState<SavedLocation[]>([]);
   const [deliveryAddresses, setDelivery] = useState<DeliveryAddress[]>([]);
@@ -1220,19 +1225,29 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   // Becomes true once we've reconciled with the server for the current session,
   // so we don't push an empty local list up before the server copy has loaded.
   const syncedRef = useRef(false);
+  const zonesRefreshedRef = useRef(false);
 
   useEffect(() => {
-    setLoc(read<SavedLocation | null>("qk_location", null));
-    setSaved(read<SavedLocation[]>("qk_addresses", []));
-    setDelivery(read<DeliveryAddress[]>("qk_delivery_addresses", []));
+    if (!authReady) return;
+    syncedRef.current = false;
+    zonesRefreshedRef.current = false;
+    const keepSelection = ownsSelectedLocation(read<string | null>("qk_location_owner", null), currentOwner);
+    setLoc(keepSelection ? read<SavedLocation | null>("qk_location", null) : null);
+    if (!keepSelection) write("qk_location", null);
+    write("qk_location_owner", currentOwner);
+    setLocationOwner(currentOwner);
+    const sameAddressOwner = read<string | null>("qk_addresses_owner", null) === currentOwner;
+    setSaved(sameAddressOwner ? read<SavedLocation[]>("qk_addresses", []) : []);
+    setDelivery(sameAddressOwner ? read<DeliveryAddress[]>("qk_delivery_addresses", []) : []);
     setReady(true);
-  }, []);
+  }, [authReady, currentOwner]);
 
   // On login, pull the server-stored addresses and merge them with anything saved
   // locally so the SAME phone number sees its addresses on every device. The
   // merged result is written back so both sides stay in sync.
   useEffect(() => {
-    if (!customerToken) { syncedRef.current = false; return; }
+    syncedRef.current = false;
+    if (!authReady || !customerToken || !user?.phone) return;
     let cancelled = false;
     (async () => {
       try {
@@ -1282,21 +1297,22 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       } catch { /* offline — keep local copy */ }
     })();
     return () => { cancelled = true; };
-  }, [customerToken, user?.phone]);
+  }, [authReady, customerToken, user?.phone]);
 
   // Admins can change Quick delivery and delivery times per area at any time,
   // so re-check the current and saved locations once per app open.
-  const zonesRefreshedRef = useRef(false);
   useEffect(() => {
-    if (!ready || zonesRefreshedRef.current) return;
+    if (!ready || locationOwner !== currentOwner || zonesRefreshedRef.current) return;
     const list = [location, ...savedAddresses].filter((l): l is SavedLocation => !!l && l.serviceable !== false);
     if (list.length === 0) return;
     zonesRefreshedRef.current = true;
+    let cancelled = false;
     (async () => {
       try {
         const results = await checkManyServiceabilityFn({
           data: { items: list.slice(0, 9).map(l => ({ location: (l.baseQuery || l.area || l.query).slice(0, 200), lat: l.lat, lng: l.lng })) },
         });
+        if (cancelled) return;
         const patch = (l: SavedLocation, r: (typeof results)[number] | undefined): SavedLocation => {
           if (!r) return l;
           return r.serviceable
@@ -1320,7 +1336,8 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         });
       } catch { /* offline — keep what we have */ }
     })();
-  }, [ready, location, savedAddresses]);
+    return () => { cancelled = true; };
+  }, [ready, locationOwner, currentOwner, location, savedAddresses]);
 
   // Persist any later address changes to the server (once the initial sync is done).
   useEffect(() => {
@@ -1331,10 +1348,10 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   }, [customerToken, savedAddresses, deliveryAddresses]);
 
   const value: LocationCtx = {
-    location,
-    savedAddresses,
-    deliveryAddresses,
-    ready,
+    location: locationOwner === currentOwner ? location : null,
+    savedAddresses: locationOwner === currentOwner ? savedAddresses : [],
+    deliveryAddresses: locationOwner === currentOwner ? deliveryAddresses : [],
+    ready: authReady && ready && locationOwner === currentOwner,
     setLocation: (loc) => {
       const baseQuery = loc.baseQuery ?? inferBaseQuery(loc);
       // Once a customer has added a door number / apartment / landmark for an
@@ -1360,6 +1377,9 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       };
       setLoc(stored);
       write("qk_location", stored);
+      write("qk_location_owner", currentOwner);
+      write("qk_addresses_owner", currentOwner);
+      setLocationOwner(currentOwner);
       setSaved(prev => {
         const next = [
           stored,

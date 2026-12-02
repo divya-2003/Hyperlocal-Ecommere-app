@@ -32,7 +32,7 @@ export function LocationPicker({ variant = "chip", buttonLabel = "Change locatio
       <button className="flex w-full items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold">
         <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
         <span className="min-w-0 flex-1 truncate text-left">
-          {location ? location.area : "Set your location"}
+          {location ? location.area : "Set a location"}
         </span>
         <ChevronDown className="h-3 w-3 shrink-0 opacity-60" />
       </button>
@@ -322,7 +322,7 @@ function LocationPickerClient({
         >
           <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
           <span className="min-w-0 flex-1 truncate text-left">
-            {location ? location.area : "Set your location"}
+            {location ? location.area : "Set a location"}
           </span>
           <ChevronDown className="h-3 w-3 shrink-0 opacity-60" />
         </button>
