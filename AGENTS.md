@@ -1,6 +1,6 @@
 # Architecture rules
 
-- Selected locations carry an explicit device-cache owner and are hidden before account reconciliation; saved-address syncing never selects an address, and GPS selection runs only from the picker to prevent cross-account location leakage.
+- Selected locations carry an explicit device-cache owner and are hidden before account reconciliation; saved-address syncing never selects an address. Automatic GPS selection is limited to the initial restored customer session, while new sign-ins use the picker, preventing cross-account location leakage.
 
 - WhatsApp campaigns use existing signed sessions and service-only transactional SQL for status plus audit; click-to-chat preparation is read-only, so opening WhatsApp can never count as a sent message.
 

@@ -320,6 +320,8 @@ type AuthCtx = {
   ready: boolean;
   /** Signed customer token (proves phone ownership) used for server calls. */
   customerToken: string | null;
+  /** Initial restored account only; a new sign-in must choose its location. */
+  restoredCustomerPhone: string | null;
   /** Signed admin token issued after passcode verification. */
   adminToken: string | null;
   /** Request an SMS OTP. Returns demo-mode info when SMS is bypassed. */
@@ -337,14 +339,18 @@ const AuthContext = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [restoredCustomerPhone, setRestoredCustomerPhone] = useState<string | null>(null);
   const [customerToken, setCustomerToken] = useState<string | null>(null);
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminAudit, setAdminAudit] = useState<AdminAuditEntry[]>([]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setUser(read<User | null>("qk_user", null));
-    setCustomerToken(read<string | null>("qk_customer_token", null));
+    const restoredUser = read<User | null>("qk_user", null);
+    const restoredToken = read<string | null>("qk_customer_token", null);
+    setUser(restoredUser);
+    setCustomerToken(restoredToken);
+    setRestoredCustomerPhone(restoredToken && restoredUser?.role === "customer" ? restoredUser.phone : null);
     setAdminToken(read<string | null>("qk_admin_token", null));
     setAdminAudit(read<AdminAuditEntry[]>("qk_admin_audit", []));
     setReady(true);
@@ -401,6 +407,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     ready,
     customerToken,
+    restoredCustomerPhone,
     adminToken,
     adminAudit,
     sendOtp: async (phone) => {
@@ -414,6 +421,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // whatever formatting the user typed.
       const u: User = { phone: res.phone ?? phone, role: "customer" };
       setUser(u);
+      setRestoredCustomerPhone(null);
       setCustomerToken(res.token);
       write("qk_user", u);
       write("qk_customer_token", res.token);
@@ -474,6 +482,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     logout: () => {
       setUser(null);
+      setRestoredCustomerPhone(null);
       setCustomerToken(null);
       setAdminToken(null);
       if (typeof window !== "undefined") {
