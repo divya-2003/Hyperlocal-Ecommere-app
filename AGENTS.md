@@ -40,3 +40,4 @@
 - Admin server functions authorize with requireActiveAdmin or requireAdminPermission (admin-session.server), never the token signature alone, so disabling a sub-admin takes effect on the next request.
 - Seller-triggered customer notifications use fixed wording and only reach customers who already contacted that business; seller-typed text is shown inside the app, never pushed.
 - The opening sequence (SplashScreen) plays once per browser session: navy brand splash, then the white service intro for customers only (portals and reduced-motion visitors skip it); its start time lives at module scope so remounts resume instead of cancelling it.
+- On touch devices the admin layout turns a back that jumps several entries at once (a GO of more than one step) into a one-step back, so the back gesture always returns to the admin page opened right before.

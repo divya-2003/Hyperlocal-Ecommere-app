@@ -21,24 +21,25 @@ const TINTS = ["bg-saffron/15", "bg-leaf/15", "bg-primary/10"];
 const rememberOrigin = (slug: string) => { try { sessionStorage.setItem(`qk_explore_origin:${slug}`, window.location.pathname + window.location.search); } catch { /* unavailable */ } };
 
 /**
- * Shop category bar: one row that scrolls sideways on phones (and on any
- * screen where the categories don't fit), so new categories always have room.
- * Every tile is the same fixed size with the same gap between tiles; long
- * names wrap onto a second line under the tile instead of widening it.
+ * Shop category bar. Phones: one row of equal 56px tiles that scrolls sideways
+ * (names on one line under each tile), sized like the user's reference.
+ * Tablet and up: every category fits one equal-width row without scrolling.
  */
 export function ShopCategoryStrip({ term = "" }: { term?: string }) {
   const cats = useQuery({ queryKey: ["mp-cats"], queryFn: () => listMpCategoriesFn(), staleTime: 5 * 60_000 });
   const q = term.trim().toLowerCase();
   const categories = sectionCategories((cats.data?.categories ?? []) as MpCategory[], "shop").filter(c => !q || c.name.toLowerCase().includes(q));
-  const row = "grid w-full grid-flow-col auto-cols-fr gap-x-1 sm:gap-x-3";
-  if (cats.isLoading) return <div className="overflow-hidden"><div className={row}>{Array.from({ length: 9 }).map((_, i) => <div key={i} className="h-16 w-16 mx-auto aspect-square w-full max-w-[76px] animate-pulse rounded-2xl bg-secondary" />)}</div></div>;
+  const row = "flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:w-full sm:grid-flow-col sm:auto-cols-fr sm:gap-x-3 sm:overflow-visible";
+  const item = "flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center sm:w-auto sm:min-w-0";
+  const tile = "grid h-14 w-14 shrink-0 place-items-center rounded-[18px] sm:aspect-square sm:h-auto sm:w-full sm:max-w-[76px] sm:rounded-2xl";
+  if (cats.isLoading) return <div className="overflow-hidden"><div className={row}>{Array.from({ length: 9 }).map((_, i) => <div key={i} className={item}><div className={`${tile} animate-pulse bg-secondary`} /></div>)}</div></div>;
   return (
-    <div className="overflow-hidden pb-1">
+    <div className="pb-1 sm:overflow-hidden">
       <nav aria-label="Shop categories" className={row}>
         {categories.map((c, i) => (
-          <Link key={c.slug} to="/explore/$slug" params={{ slug: c.slug }} onClick={() => rememberOrigin(c.slug)} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-            <span className={`grid aspect-square w-full max-w-[76px] shrink-0 place-items-center rounded-xl text-xl min-[400px]:text-2xl sm:rounded-2xl sm:text-4xl ${TINTS[i % TINTS.length]}`}>{c.icon}</span>
-            <span className="w-full break-words text-[9px] font-semibold leading-tight text-foreground min-[400px]:text-[10px] sm:text-[13px]">{c.name}</span>
+          <Link key={c.slug} to="/explore/$slug" params={{ slug: c.slug }} onClick={() => rememberOrigin(c.slug)} className={item}>
+            <span className={`${tile} text-[28px] sm:text-4xl ${TINTS[i % TINTS.length]}`}>{c.icon}</span>
+            <span className="w-full truncate text-xs font-medium leading-tight text-foreground sm:whitespace-normal sm:text-[11px] sm:font-semibold lg:text-[13px]">{c.name}</span>
           </Link>
         ))}
       </nav>

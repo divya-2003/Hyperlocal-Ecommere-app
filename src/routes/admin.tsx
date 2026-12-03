@@ -4,6 +4,7 @@ import { useOrders } from "@/lib/store";
 import { verifyAdminAccessFn, type AdminSessionAccess } from "@/lib/admin-access.functions";
 import { canOpenAdminPath, type AdminPermission } from "@/lib/admin-access.shared";
 import { PartnerMenu, useLeaveCustomerMode } from "@/components/PartnerMenu";
+import { backGestureOvershoot } from "@/lib/admin-back";
 import { Sparkles, LayoutDashboard, Boxes, ClipboardList, Bike, PackageX, Star, Flame, BadgeIndianRupee, Store, Inbox, Sheet as SheetIcon, CalendarDays, Package, BarChart3, Printer, UserRound, BellRing, MapPin, UsersRound, Clock, ExternalLink, RefreshCw, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { renewSessions } from "@/lib/session-keeper";
@@ -132,6 +133,18 @@ function AdminLayout() {
   }, [path, cancelledCount]);
 
   useLeaveCustomerMode();
+
+  // Back gesture on phones: always land on the admin page opened right before,
+  // even when the browser tries to jump further back in one go.
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    let from = router.history.location.pathname;
+    return router.history.subscribe(({ action, location }) => {
+      const steps = backGestureOvershoot(action, from);
+      from = location.pathname;
+      if (steps > 0) router.history.go(steps, { ignoreBlocker: true });
+    });
+  }, [router]);
 
   // Usage analytics: record each admin page this session opens.
   useEffect(() => {
