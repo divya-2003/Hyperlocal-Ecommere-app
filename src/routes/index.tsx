@@ -198,10 +198,17 @@ function Index() {
     </div>
   );
 
+  const sectionBar = (
+    <div className="mx-auto max-w-2xl px-4 lg:max-w-7xl lg:px-8">
+      <SectionBar value={section} onChange={next => { sessionStorage.setItem("qk_home_section", next); setSection(next); }} />
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-background pb-24">
       <AutoLocationGate />
       <h1 className="sr-only">Kartogo — Ongole's 15-minute neighbourhood store</h1>
+      {sectionBar}
       {!user && searchBand}
       {/* The top area scrolls naturally; only the search remains sticky. */}
       <div className="bg-gradient-to-b from-saffron/20 to-background">
@@ -242,8 +249,6 @@ function Index() {
               </div>
             </div>
           ) : null}
-
-          <SectionBar value={section} onChange={next => { sessionStorage.setItem("qk_home_section", next); setSection(next); }} />
 
           {!user && (
             /* slim delivery line under the sections for signed-out shoppers: location, then the delivery time below it on the left */
