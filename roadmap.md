@@ -166,3 +166,14 @@
 - [x] Laptop product page: path on top, photo grid left, price/delivery/seller and Add to cart + Buy now right
 - [x] Admin dashboard shows sold-out items with low stock; inventory filters by stock number
 - [x] Category pages use the full page width on every screen size
+
+## Section-wise customer interface redesign
+- [ ] Inspect customer pages, reusable controls and supported data
+- [ ] Establish independent section top/bottom navigation without changing SectionBar
+- [ ] Redesign Shop discovery and existing shopping pages
+- [ ] Redesign Food discovery, menus and food basket presentation
+- [ ] Redesign Rides with map-first booking presentation
+- [ ] Redesign Health with truthful provider/category states
+- [ ] Redesign Beauty, Home Services and Events using existing listings/bookings
+- [ ] Audit section switching, navigation, customer routes and mobile/tablet/desktop layouts
+- [ ] Report missing data/functions and unverified signed-in/payment journeys
