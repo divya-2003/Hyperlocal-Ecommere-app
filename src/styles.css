@@ -53,6 +53,8 @@
   --color-brand-navy: var(--brand-navy);
   --color-brand-on-navy: var(--brand-on-navy);
   --color-studio-surface: var(--studio-surface);
+  --color-brand-blue: var(--brand-blue);
+  --color-image-foreground: var(--image-foreground);
 }
 
 :root {
@@ -191,3 +193,39 @@ html, body { scroll-behavior: auto; overscroll-behavior-y: none; -webkit-overflo
 /* Shared bottom bar: pages make room for it and lift their own fixed action bars above it. */
 body:has(nav[data-bottom-nav]) { padding-bottom: calc(3.75rem + env(safe-area-inset-bottom)); }
 body:has(nav[data-bottom-nav]) .above-bnav { bottom: calc(3.6rem + env(safe-area-inset-bottom)) !important; padding-bottom: 0.75rem; }
+
+/* Customer-only theme: portal colours and the existing section pills stay intact. */
+.customer-experience {
+  --brand-blue: oklch(0.46 0.17 260);
+  --image-foreground: oklch(0.99 0 0);
+  --image-scrim: linear-gradient(90deg, oklch(0.18 0.025 260 / 0.85), oklch(0.18 0.025 260 / 0.15));
+  --background: oklch(0.985 0.004 250);
+  --foreground: oklch(0.24 0.025 260);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --primary: var(--brand-blue);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.012 250);
+  --muted: var(--secondary);
+  --muted-foreground: oklch(0.49 0.022 260);
+  --border: oklch(0.90 0.012 250);
+  --input: var(--border);
+  --ring: var(--primary);
+  --accent: oklch(0.89 0.08 85);
+  --accent-foreground: var(--foreground);
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+.customer-experience[data-section="food"] { --secondary: oklch(0.96 0.026 75); --accent: oklch(0.78 0.13 65); }
+.customer-experience[data-section="health"] { --secondary: oklch(0.96 0.019 180); --accent: oklch(0.75 0.10 180); }
+.customer-experience[data-section="rides"] { --secondary: oklch(0.94 0.015 160); --accent: oklch(0.72 0.12 155); }
+.customer-experience[data-section="beauty"] { --secondary: oklch(0.95 0.024 0); --accent: oklch(0.76 0.09 0); }
+.customer-experience[data-section="home"] { --secondary: oklch(0.95 0.015 235); --accent: oklch(0.73 0.10 235); }
+.customer-experience[data-section="events"] { --secondary: oklch(0.95 0.019 30); --accent: oklch(0.75 0.13 30); }
+.customer-experience :is(h1,h2,h3,h4,.font-display) { letter-spacing: 0; }
+.image-scrim { background: var(--image-scrim); }
+.ride-pin { display:block; width:22px; height:22px; border:4px solid var(--card); border-radius:50%; background:var(--leaf); box-shadow:0 2px 7px color-mix(in oklab, var(--foreground) 25%, transparent); }
+.ride-pin-drop { border-radius:4px; background:var(--primary); }
+.customer-experience .leaflet-container { font-family:var(--font-sans); }
+@media (prefers-reduced-motion: reduce) { .customer-experience * { scroll-behavior:auto; transition-duration:0.01ms !important; } }

@@ -13,6 +13,7 @@ import { SplashScreen } from "@/components/SplashScreen";
 import { PushBridge } from "@/components/PushBridge";
 import { IdleReturnHome } from "@/components/IdleReturnHome";
 import { BottomSectionBack } from "@/components/BottomSectionBack";
+import { CustomerFrame } from "@/components/sections/CustomerFrame";
 import { GlobalBottomNav } from "@/components/marketplace/BottomNav";
 import { PageTranslator } from "@/components/PageTranslator";
 import { CustomerClickTracker } from "@/components/CustomerClickTracker";
@@ -167,8 +168,7 @@ function RootComponent() {
                 <DriversProvider>
                   <CartProvider>
                     <WishlistProvider>
-                      <Outlet />
-                      <GlobalBottomNav />
+                      <CustomerFrame><Outlet /><GlobalBottomNav /></CustomerFrame>
                       <PageTranslator />
                       <CustomerClickTracker />
                       <SplashScreen />

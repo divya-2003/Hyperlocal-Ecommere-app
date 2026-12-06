@@ -1,4 +1,6 @@
-import { Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { SectionTop } from "@/components/sections/SectionTop";
+import { isPortalPath } from "@/lib/portal-mode";
+import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { enterCustomerMode } from "@/lib/portal-mode";
 import { SwipePhotos } from "@/components/SwipePhotos";
 import { Star, MapPin, Clock, Heart, Home as HomeIcon, Package, Truck, Wrench, Plus, Minus } from "lucide-react";
@@ -188,6 +190,7 @@ export function EmptyState({ title, body, children }: { title: string; body?: st
 
 export function PageTop({ title, back = "/", returnTo, wide = false }: { title: string; back?: string; returnTo?: string | null; /** Match full-width pages (category listings). */ wide?: boolean }) {
   const router = useRouter();
+  const path = useRouterState({ select: s => s.location.pathname });
   const nav = useNavigate();
   // Single-tap back: use the router's own history so one click always moves.
   const goBack = () => {
@@ -198,6 +201,7 @@ export function PageTop({ title, back = "/", returnTo, wide = false }: { title: 
     else if (router.history.canGoBack()) router.history.back();
     else void nav({ to: back as never });
   };
+  if (!isPortalPath(path)) return <SectionTop title={title} onBack={goBack} />;
   return (
     <div className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
       <div className={`mx-auto flex items-center gap-3 px-4 py-3 ${wide ? "max-w-7xl md:px-6 lg:px-8" : "max-w-2xl lg:max-w-5xl"}`}>

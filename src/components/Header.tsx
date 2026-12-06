@@ -1,3 +1,5 @@
+import { SectionTop } from "@/components/sections/SectionTop";
+import { isPortalPath } from "@/lib/portal-mode";
 import { Link, useRouterState, useRouter } from "@tanstack/react-router";
 import { ShoppingBag, Search, User2, LayoutDashboard, ShieldCheck, ChevronLeft } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -30,6 +32,8 @@ export function Header() {
     if (typeof window !== "undefined" && window.history.length > 1) router.history.back();
     else void router.navigate({ to: isAdmin ? "/admin" : "/" });
   };
+
+  if (!isPortalPath(location)) return <SectionTop onBack={isHome ? undefined : goBack} />;
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">

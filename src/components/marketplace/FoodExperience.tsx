@@ -1,11 +1,14 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Clock, Minus, Plus, X, ShoppingBag, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageTop } from "@/components/marketplace/Cards";
 import { AddressField } from "@/components/marketplace/AddressField";
+import { useFoodBasket, setFoodBasket, type BasketLine } from "@/lib/food-basket";
+import { SectionTop } from "@/components/sections/SectionTop";
+import { Heading } from "@/components/sections/DiscoveryParts";
 import { useAuth } from "@/lib/store";
 import { formatINR } from "@/lib/data";
 import { KITCHENS, FOOD_DELIVERY_FEE, dishUnitPrice, type Dish, type Kitchen } from "@/lib/food";
@@ -20,7 +23,7 @@ function useFoodMenus(): Kitchen[] {
     queryFn: async () => (await listFoodMenusFn()).kitchens as Kitchen[],
     staleTime: 60_000,
   });
-  return data ?? KITCHENS;
+  return data ?? [];
 }
 
 
@@ -31,15 +34,23 @@ function VegMark({ veg }: { veg: boolean }) {
   return <span aria-label={veg ? "Veg" : "Non-veg"} className={`inline-flex h-4 w-4 items-center justify-center rounded-sm border-2 ${veg ? "border-leaf" : "border-destructive"}`}><span className={`h-1.5 w-1.5 rounded-full ${veg ? "bg-leaf" : "bg-destructive"}`} /></span>;
 }
 
-export function FoodExperience({ embedded = false, initialQ = "", initialKitchen }: { embedded?: boolean; initialQ?: string; initialKitchen?: string }) {
+export function FoodExperience({ embedded = false, initialQ = "", initialKitchen, initialCart = false, view }: { embedded?: boolean; initialQ?: string; initialKitchen?: string; initialCart?: boolean; view?: string }) {
   const { customerToken } = useAuth();
   const nav = useNavigate();
   const menus = useFoodMenus();
   const [kitchenId, setKitchenId] = useState<string | null>(() => KITCHENS.some(k => k.id === initialKitchen) ? initialKitchen ?? null : null);
   const kitchen = useMemo(() => menus.find(k => k.id === kitchenId) ?? null, [menus, kitchenId]);
   const [vegOnly, setVegOnly] = useState(false);
-  const [q] = useState(initialQ);
-  const [lines, setLines] = useState<Line[]>([]);
+  const [q, setQ] = useState(initialQ);
+  const basket = useFoodBasket();
+  const lines = basket.lines;
+  const setLines = (update: BasketLine[] | ((prev: BasketLine[]) => BasketLine[])) => {
+    setFoodBasket({ kitchenId: kitchenId ?? basket.kitchenId, lines: typeof update === "function" ? update(lines) : update });
+  };
+  useEffect(() => { setQ(initialQ); }, [initialQ]);
+  useEffect(() => {
+    if (initialCart && basket.kitchenId) { setKitchenId(basket.kitchenId); setCheckout(false); }
+  }, [initialCart, basket.kitchenId]);
   const [custom, setCustom] = useState<{ dish: Dish; addons: string[] } | null>(null);
   const [checkout, setCheckout] = useState(false);
   const [address, setAddress] = useState<{ line: string; landmark?: string }>({ line: "" });
@@ -91,21 +102,21 @@ export function FoodExperience({ embedded = false, initialQ = "", initialKitchen
   return (
     <div className="min-h-screen bg-background pb-28">
       {!embedded && <PageTop title={kitchen ? kitchen.name : "Food"} />}
-      <div className={embedded ? "py-5" : "mx-auto max-w-2xl px-4 py-4"}>
+      <div className={embedded ? "py-6" : "mx-auto max-w-7xl px-4 py-6 lg:px-8"}>
         {!kitchen ? (
           <>
-            <div className="border-b border-sec-food/30 bg-sec-food/15 px-5 py-6 text-foreground">
-              <div className="text-xs font-bold uppercase tracking-wide opacity-80">Hot meals, fast</div>
-              <h1 className="font-display text-2xl font-extrabold">What are you craving?</h1>
-            </div>
+            <div className="mb-6 border-b border-border pb-6"><p className="text-xs font-bold uppercase text-primary">Kartogo Food</p><h1 className="mt-2 text-3xl font-bold sm:text-4xl">{initialCart ? "Your food basket" : view === "cuisines" ? "Find your favourite cuisine." : view === "offers" ? "Kitchen specials" : "What's on the menu today?"}</h1><p className="mt-3 text-sm text-muted-foreground">Meals and favourites from local kitchens.</p></div>
+            {initialCart && !lines.length && <p className="mb-5 border-y border-border py-6 text-sm text-muted-foreground">Your food basket is empty. Choose a kitchen to start your order.</p>}
+            <form onSubmit={e => { e.preventDefault(); void nav({ to: "/food", search: { q } }); }} className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input aria-label="Search restaurants and dishes" value={q} onChange={e => setQ(e.target.value)} placeholder="Search restaurants, cuisines & dishes" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none" /><Button variant="ghost" size="sm" type="submit">Search</Button></form>
+            {view === "cuisines" && <div className="mb-5 flex flex-wrap gap-2">{Array.from(new Set(menus.flatMap(k => k.cuisine.split("·").map(c => c.trim())))).map(c => <Button key={c} variant="outline" onClick={() => setQ(c)}>{c}</Button>)}<Button variant="ghost" onClick={() => setQ("")}>All</Button></div>}
             <div className="mt-4 flex gap-2">
               <Button size="natural" variant="ghost" onClick={() => setVegOnly(v => !v)} className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${vegOnly ? "border-leaf bg-leaf/10 text-leaf" : "border-border"}`}><VegMark veg /> Veg only</Button>
             </div>
             <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {kitchens.map(k => (
-                <Button size="natural" variant="ghost" key={k.id} onClick={() => openKitchen(k)} className="block w-full overflow-hidden rounded-3xl border border-border bg-card text-left shadow-pop">
+              {(view === "offers" ? kitchens.filter(k => k.tag) : kitchens).map(k => (
+                <Button size="natural" variant="ghost" key={k.id} onClick={() => openKitchen(k)} className="block w-full overflow-hidden rounded-lg border border-border bg-card text-left transition-shadow hover:shadow-pop">
                   <div className="relative">
-                    <img src={k.image} alt={k.name} loading="lazy" className="h-40 w-full object-cover" />
+                    <img src={k.image} alt={k.name} loading="lazy" className="aspect-[3/2] w-full object-cover" />
                     {k.tag && <span className="absolute left-3 top-3 rounded-md bg-accent px-2 py-1 text-[11px] font-extrabold text-accent-foreground">{k.tag}</span>}
                   </div>
                   <div className="flex items-start justify-between gap-2 p-4">
@@ -125,7 +136,7 @@ export function FoodExperience({ embedded = false, initialQ = "", initialKitchen
             </div>
           </>
         ) : checkout ? (
-          <div className="space-y-4">
+          <div className="mx-auto max-w-3xl space-y-4">
             <div className="rounded-2xl border border-border bg-card p-4">
               <div className="mb-2 font-bold">Your order</div>
               {lines.map(l => (
@@ -141,7 +152,7 @@ export function FoodExperience({ embedded = false, initialQ = "", initialKitchen
             <p className="text-xs text-muted-foreground">Pay on delivery · Arrives in about {kitchen.eta} minutes.</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-5">
             <figure className="relative overflow-hidden rounded-3xl border border-border bg-secondary shadow-pop">
               <img src={kitchen.image} alt={`${kitchen.name} food`} className="aspect-[16/9] w-full object-cover md:aspect-[21/9]" />
               <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/80 to-transparent px-4 pb-3 pt-10 text-background">
@@ -155,7 +166,7 @@ export function FoodExperience({ embedded = false, initialQ = "", initialKitchen
               <span className="flex items-center gap-1 font-bold"><Clock className="h-4 w-4" />{kitchen.eta} min</span>
             </div>
             {/* Search this restaurant's menu */}
-            <div className="sticky top-[61px] z-20 -mx-1 bg-background px-1 py-1">
+            <div className="sticky top-0 z-20 bg-background py-2">
               <label className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 shadow-pop">
                 <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
                 <input type="text" inputMode="search" enterKeyHint="search" value={dishQ} onChange={e => setDishQ(e.target.value)} placeholder={`Search in ${kitchen.name}`} aria-label={`Search dishes in ${kitchen.name}`}
@@ -167,15 +178,15 @@ export function FoodExperience({ embedded = false, initialQ = "", initialKitchen
             {visibleDishes.map(d => {
               const n = qtyOf(d.id);
               return (
-                <article key={d.id} className="flex gap-3 rounded-2xl border border-border bg-card p-4">
+                <article key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-lg border border-border bg-card p-4 sm:flex">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2"><VegMark veg={d.veg} />{d.bestseller && <span className="text-[11px] font-extrabold text-accent">★ Bestseller</span>}</div>
                     <div className="mt-1 font-bold">{d.name}</div>
                     <div className="font-semibold">{formatINR(d.price)}</div>
                     <p className="mt-1 text-xs text-muted-foreground">{d.desc}</p>
                   </div>
-                  {d.image && <img src={d.image} alt={d.name} loading="lazy" className="h-20 w-20 shrink-0 rounded-xl object-cover" />}
-                  <div className="flex shrink-0 flex-col items-end justify-center gap-1">
+                  {d.image && <img src={d.image} alt={d.name} loading="lazy" className="col-start-2 row-start-1 h-24 w-24 shrink-0 rounded-lg object-cover" />}
+                  <div className="col-start-2 flex shrink-0 flex-col items-end justify-center gap-1">
                     {n === 0 ? (
                       <Button size="natural" variant="ghost" onClick={() => d.addons?.length ? setCustom({ dish: d, addons: [] }) : add(d, [])} className="rounded-lg border border-primary px-5 py-1.5 text-sm font-extrabold text-primary">ADD</Button>
                     ) : (
@@ -211,7 +222,7 @@ export function FoodExperience({ embedded = false, initialQ = "", initialKitchen
       )}
 
       {kitchen && count > 0 && (
-        <div className={`fixed inset-x-0 ${embedded ? "bottom-[72px]" : "bottom-0"} z-40 border-t border-border bg-card/95 p-3 backdrop-blur`}>
+        <div className={`above-bnav fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 backdrop-blur`}>
           <div className="mx-auto flex max-w-2xl gap-2">
             {checkout && <Button size="natural" variant="ghost" onClick={() => setCheckout(false)} className="h-12 flex-1 rounded-xl border border-border font-bold">Edit</Button>}
             <Button size="natural" variant="ghost" disabled={busy} onClick={() => {

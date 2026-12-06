@@ -17,7 +17,8 @@ function Back({ onBack }: { onBack?: () => void }) { return onBack ? <Button var
 function Profile() { return <Button asChild variant="ghost" size="icon" className="shrink-0 rounded-full"><Link to="/menu" aria-label="Customer profile"><UserRound className="h-5 w-5" /></Link></Button>; }
 function Cart({ food = false }: { food?: boolean }) {
   const { count: shopCount } = useCart();
-  const count = food ? foodBasketCount(useFoodBasket()) : shopCount;
+  const foodCount = foodBasketCount(useFoodBasket());
+  const count = food ? foodCount : shopCount;
   return <Button asChild variant="ghost" size="icon" className="relative shrink-0 rounded-lg"><Link to={food ? "/food" : "/cart"} search={food ? { cart: "1" } : {}} aria-label={`${food ? "Food basket" : "Shopping cart"}, ${count} items`}><ShoppingBag className="h-5 w-5" />{count > 0 && <span className="absolute -right-0.5 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{count}</span>}</Link></Button>;
 }
 function SearchLink({ section, placeholder }: { section: Exclude<HomeSection, "rides">; placeholder: string }) { return <Link to={section === "food" ? "/food" : "/search"} search={section === "food" ? {} : { q: "", section }} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-secondary/60 px-3 text-sm text-muted-foreground"><Search className="h-4 w-4 shrink-0" /><span className="truncate">{placeholder}</span></Link>; }

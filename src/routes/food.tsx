@@ -12,14 +12,15 @@ export const Route = createFileRoute("/food")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  validateSearch: (s: Record<string, unknown>): { q?: string; kitchen?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { q?: string; kitchen?: string; cart?: string } => ({
     q: typeof s.q === "string" ? s.q.slice(0, 40) : undefined,
     kitchen: typeof s.kitchen === "string" ? s.kitchen.slice(0, 40) : undefined,
+    cart: typeof s["cart"] === "string" ? s["cart"] : undefined,
   }),
   component: FoodPage,
 });
 
 function FoodPage() {
   const search = Route.useSearch();
-  return <FoodExperience key={search.kitchen ?? "all"} initialQ={search.q} initialKitchen={search.kitchen} />;
+  return <FoodExperience key={search.kitchen ?? "all"} initialQ={search.q} initialKitchen={search.kitchen} initialCart={search.cart === "1"} />;
 }

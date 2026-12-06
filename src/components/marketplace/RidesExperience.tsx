@@ -7,6 +7,8 @@ import { PageTop } from "@/components/marketplace/Cards";
 import { useAuth } from "@/lib/store";
 import { formatINR } from "@/lib/data";
 import { VEHICLES, distanceKm, quote, type Vehicle } from "@/lib/rides";
+import { RideMap } from "@/components/sections/RideMap";
+import { EDIT_PICKUP_EVENT, setRidePickupLabel, takeRideDrop } from "@/lib/ride-pickup";
 import { createRideFn, cancelServiceOrderFn, myServiceOrdersFn } from "@/lib/service-orders.functions";
 
 
@@ -52,6 +54,7 @@ async function addressFor(lat: number, lng: number): Promise<string> {
 function PlacePicker({ label, value, onChange, allowCurrent }: { label: string; value: Place | null; onChange: (p: Place) => void; allowCurrent?: boolean }) {
   const [open, setOpen] = useState(false);
   const [locating, setLocating] = useState(false);
+  useEffect(() => { if (!allowCurrent) return; const edit = () => setOpen(true); window.addEventListener(EDIT_PICKUP_EVENT, edit); return () => window.removeEventListener(EDIT_PICKUP_EVENT, edit); }, [allowCurrent]);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Place[]>([]);
   const [searching, setSearching] = useState(false);
@@ -114,8 +117,10 @@ export function RidesExperience({ embedded = false, search = {} }: { embedded?: 
       const label = await addressFor(lat, lng);
       setPickup(cur => cur ?? { label, lat, lng });
     }, () => {}, { timeout: 8000 });
-    setNearby({ bike: 3 + Math.floor(Math.random() * 5), auto: 2 + Math.floor(Math.random() * 4), car: 1 + Math.floor(Math.random() * 3) });
+    const savedDrop = takeRideDrop(); if (savedDrop) setDrop(savedDrop);
   }, []);
+
+  useEffect(() => { setRidePickupLabel(pickup?.label ?? null); return () => setRidePickupLabel(null); }, [pickup]);
 
   const fromRow = (r: any) => ({
     id: r.id, code: r.order_code, status: r.status, stage: (r.status === "SEARCHING" ? "searching" : "found") as "searching" | "found",
@@ -229,23 +234,24 @@ export function RidesExperience({ embedded = false, search = {} }: { embedded?: 
   return (
     <div className="min-h-screen bg-background pb-28">
       {!embedded && <PageTop title="Rides" />}
-      <div className={embedded ? "mx-auto max-w-3xl space-y-5 py-6" : "mx-auto max-w-2xl space-y-4 px-4 py-4"}>
-        <div className="border-b border-sec-rides/20 pb-5"><div className="text-xs font-bold uppercase text-sec-rides">Your next journey</div><h2 className="mt-1 font-display text-2xl font-extrabold">Where are you headed?</h2></div>
+      <div className={embedded ? "space-y-5 py-5" : "mx-auto max-w-7xl space-y-5 px-4 py-5 lg:px-8"}>
+        <h1 className="text-2xl font-bold">Where are you headed?</h1>
+        <RideMap pickup={pickup} drop={drop} />
+        <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-2 rounded-2xl border border-border bg-card p-3">
           <PlacePicker label="Pickup" value={pickup} onChange={setPickup} allowCurrent />
           <PlacePicker label="Drop" value={drop} onChange={setDrop} />
         </div>
         {km != null && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Navigation className="h-4 w-4" />About {km.toFixed(1)} km</div>}
-        <div className="space-y-2">
+        <div className="grid grid-cols-3 gap-2">
           {VEHICLES.map(v => {
             const q = quote(v.id, km ?? 0);
             return (
-              <Button size="natural" variant="ghost" key={v.id} onClick={() => setVehicle(v.id)} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${vehicle === v.id ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
+              <Button size="natural" variant="ghost" key={v.id} onClick={() => setVehicle(v.id)} className={`flex w-full flex-col items-start gap-3 rounded-lg border p-3 text-left ${vehicle === v.id ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
                 <span className="text-3xl">{v.icon}</span>
                 <div className="min-w-0 flex-1">
                   <div className="font-bold">{v.label} <span className="text-xs font-normal text-muted-foreground">· {v.seats} seat{v.seats > 1 ? "s" : ""}</span></div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="font-semibold text-leaf">{nearby[v.id]} nearby</span>
                     {km != null && <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{q.minutes} min trip</span>}
                   </div>
                 </div>
@@ -254,9 +260,10 @@ export function RidesExperience({ embedded = false, search = {} }: { embedded?: 
             );
           })}
         </div>
+        </div>
         <p className="text-xs text-muted-foreground">Upfront fare — what you see is what you pay. Pay the driver by cash or UPI.</p>
       </div>
-      <div className={`fixed inset-x-0 ${embedded ? "bottom-[72px]" : "bottom-0"} z-40 border-t border-border bg-card/95 p-3 backdrop-blur`}>
+      <div className={`above-bnav fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 backdrop-blur`}>
         <Button size="natural" variant="ghost" disabled={busy || !pickup || !drop} onClick={book} className="h-auto whitespace-normal mx-auto flex h-12 w-full max-w-2xl items-center justify-center rounded-xl bg-primary font-bold text-primary-foreground disabled:opacity-50">
           {busy ? "Booking…" : `Book ${(VEHICLES.find(x => x.id === vehicle) ?? VEHICLES[0]).label}${km != null ? ` · ${formatINR(quote(vehicle, km).fare)}` : ""}`}
         </Button>
