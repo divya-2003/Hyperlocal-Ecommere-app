@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ChevronLeft, Headphones, Phone, MessageCircle } from "lucide-react";
 
@@ -10,6 +11,8 @@ export const Route = createFileRoute("/support")({
       { property: "og:title", content: "Help & Support — Kartogo" },
       { property: "og:description", content: "Get help with your Kartogo order — call or message our Ongole support team, 24/7." },
       { property: "og:url", content: "/support" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "/support" }],
     scripts: [{
@@ -109,13 +112,4 @@ function BackButton() {
   );
 }
 
-function TopBar() {
-  return (
-    <div className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3 md:px-6">
-        <BackButton />
-        <h1 className="font-display text-xl font-bold">Help & Support</h1>
-      </div>
-    </div>
-  );
-}
+function TopBar() { return <CustomerPageTop title="Help & Support" back="/menu" />; }

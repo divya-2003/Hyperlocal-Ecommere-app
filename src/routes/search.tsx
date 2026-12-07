@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Home, LayoutGrid, TrendingUp, Printer, Search, Flame, X, Clock, ArrowRight, LayoutList } from "lucide-react";
@@ -158,14 +159,9 @@ function SearchPage() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      {/* ---------- Sticky top bar + search ---------- */}
+      <CustomerPageTop title={sectionLabel} />
+      {/* ---------- Sticky search ---------- */}
       <div ref={headerRef} className="sticky top-0 z-40 border-b border-border bg-background">
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3 lg:max-w-7xl lg:px-8">
-          <Link to="/" aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border hover:bg-secondary">
-            <ChevronLeft className="h-5 w-5" />
-          </Link>
-          <h1 className="font-display text-xl font-bold">{sectionLabel}</h1>
-        </div>
         <div className="relative mx-auto max-w-2xl px-4 pb-3 lg:max-w-7xl lg:px-8">
           <form onSubmit={(e) => { e.preventDefault(); submitSearch(input); rememberSearch(input); }}>
             <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 shadow-pop">
@@ -304,7 +300,7 @@ function SearchPage() {
                   <h3 className="font-display text-lg font-extrabold">Trending now</h3>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
-                  {trending.map(p => <ProductCard key={p.id} p={p} bestseller={bestsellerIds.has(p.id)} />)}
+                  {trending.map(p => <ProductCard key={p.id} p={p}  />)}
                 </div>
               </>
             ) : (
@@ -324,7 +320,7 @@ function SearchPage() {
               {serviceSearch ? "" : "Hottest deals flying off the shelves in Ongole."}
             </p>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
-              {trending.map(p => <ProductCard key={p.id} p={p} bestseller={bestsellerIds.has(p.id)} />)}
+              {trending.map(p => <ProductCard key={p.id} p={p}  />)}
             </div>
           </>
         )}

@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useCart, useCatalog, useAuth, useWishlist, useLocation } from "@/lib/store";
@@ -75,7 +76,7 @@ function ProductGallery({ images, name, emoji, className = "" }: { images: strin
               />
             ))}
           </div>
-          <div className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold text-white">
+          <div className="absolute right-2 top-2 rounded-full bg-foreground/70 px-2 py-0.5 text-[11px] font-bold text-background">
             {idx + 1}/{images.length}
           </div>
         </>
@@ -116,7 +117,7 @@ export const Route = createFileRoute("/product/$id")({
   shouldReload: true,
   head: ({ params }) => {
     const p = PRODUCTS.find((x) => x.id === params.id);
-    if (!p) return {};
+    if (!p) return { meta: [{ title: "Product details — Kartogo Shop" }, { name: "description", content: "Explore product details, current prices and availability on Kartogo." }, { property: "og:title", content: "Product details — Kartogo Shop" }, { property: "og:description", content: "Product details, pricing and delivery on Kartogo." }, { property: "og:type", content: "product" }, { name: "twitter:card", content: "summary" }] };
     const title = `${p.name} — Buy online in Ongole | Kartogo`.slice(0, 60);
     const desc = (p.description || `${p.name} delivered in 15 minutes across Ongole.`).slice(0, 160);
     return {
@@ -127,7 +128,8 @@ export const Route = createFileRoute("/product/$id")({
         { property: "og:description", content: desc },
         { property: "og:type", content: "product" },
         { property: "og:url", content: `/product/${params.id}` },
-        ...(p.image ? [{ property: "og:image", content: p.image }] : []),
+        { name: "twitter:card", content: "summary" },
+        ...(p.image?.startsWith("https://") ? [{ property: "og:image", content: p.image }, { name: "twitter:image", content: p.image }] : []),
       ],
       links: [{ rel: "canonical", href: `/product/${params.id}` }],
       scripts: [{
@@ -221,6 +223,7 @@ function ProductPage() {
 
   return (
     <div className="min-h-screen bg-secondary/40 pb-28 lg:pb-10">
+      <CustomerPageTop title="Product details" />
       <ProductShareDialog open={shareOpen} onOpenChange={setShareOpen} productId={p.id} productName={p.name} priceLabel={formatINR(p.price)} image={gallery[0] ?? null} />
       {/* ---------- Hero image with floating controls (mobile & tablet only) ---------- */}
       <div className="relative bg-card lg:hidden">
@@ -228,13 +231,7 @@ function ProductPage() {
           <ProductGallery images={gallery} name={p.name} emoji={p.emoji} className="h-full w-full" />
         </div>
 
-        <button
-          onClick={() => window.history.back()}
-          aria-label="Go back"
-          className="absolute left-3 top-3 grid h-10 w-10 place-items-center rounded-full border border-border bg-card shadow-pop"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
+
         <div className="absolute right-3 top-3 flex items-center gap-2">
           <Link
             to="/search"
@@ -283,7 +280,7 @@ function ProductPage() {
       {/* ---------- Mobile & tablet content column ---------- */}
       <div className="mx-auto max-w-3xl px-3 pt-3 lg:hidden">
         {/* ---------- Details card ---------- */}
-        <div className="rounded-2xl bg-card p-4 shadow-pop">
+        <div className="border-b border-border bg-card p-4">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {ratingSummary.count > 0 ? (
               <span className="inline-flex items-center gap-1 rounded-lg bg-leaf/10 px-2 py-0.5 font-bold text-leaf">
@@ -295,7 +292,7 @@ function ProductPage() {
               <span className="rounded-lg bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground">New</span>
             )}
             <span className="text-muted-foreground">|</span>
-            <span className="font-semibold text-muted-foreground">15 mins</span>
+            <span className="font-semibold text-muted-foreground">{deliveryLine}</span>
           </div>
 
           <h1 className="mt-2 font-display text-xl font-extrabold leading-snug md:text-2xl">{p.name}</h1>
@@ -340,7 +337,7 @@ function ProductPage() {
         </div>
 
         {/* ---------- Details ---------- */}
-        <div id="product-details" className="mt-3 rounded-2xl bg-card p-4 shadow-pop">
+        <div id="product-details" className="mt-3 border-b border-border bg-card p-4">
           <h2 className="font-display text-lg font-extrabold">Product details</h2>
           <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>
           {!!p.maxPerOrder && (
@@ -355,13 +352,13 @@ function ProductPage() {
 
         {/* ---------- Frequently bought together (kept, moved below details) ---------- */}
         {addAll.length > 0 && (
-          <div className="mt-3 rounded-2xl bg-card p-4 shadow-pop">
+          <div className="mt-3 border-b border-border bg-card p-4">
 ...
             <RecommendationRow title="" items={together} limit={4} compact />
           </div>
         )}
 
-        <AiAlsoLike productId={p.id} className="mt-3 rounded-2xl bg-card p-4 shadow-pop" />
+        <AiAlsoLike productId={p.id} className="mt-3 border-b border-border bg-card p-4" />
       </div>
 
       {/* ---------- Desktop (laptop) layout: breadcrumb, image grid left, buying panel right ---------- */}
@@ -386,13 +383,7 @@ function ProductPage() {
                 ))}
               </div>
             )}
-            <button
-              onClick={() => window.history.back()}
-              aria-label="Go back"
-              className="absolute left-3 top-3 grid h-10 w-10 place-items-center rounded-full border border-border bg-card shadow-pop"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
+
             <div className="absolute right-3 top-3 flex flex-col gap-2">
               <button
                 onClick={handleWishlist}
@@ -508,7 +499,7 @@ function ProductPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-card p-4 shadow-pop">
+            <div className="border-b border-border bg-card p-4">
               <h2 className="font-display text-lg font-bold">Product details</h2>
               <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>
               {!!p.maxPerOrder && (
@@ -534,7 +525,7 @@ function ProductPage() {
 
         {/* FBT full width on desktop */}
         {addAll.length > 0 && (
-          <div className="mt-6 rounded-2xl bg-card p-5 shadow-pop">
+          <div className="mt-6 border-t border-border bg-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="font-display text-lg font-extrabold">Frequently bought together</h2>
@@ -554,7 +545,7 @@ function ProductPage() {
           </div>
         )}
 
-        <AiAlsoLike productId={p.id} className="mt-6 rounded-2xl bg-card p-5 shadow-pop" />
+        <AiAlsoLike productId={p.id} className="mt-6 border-t border-border bg-card p-5" />
       </div>
 
       <RestockSnackbar open={restock.open} className="fixed bottom-6 left-1/2 hidden w-[min(92vw,520px)] -translate-x-1/2 lg:block" />

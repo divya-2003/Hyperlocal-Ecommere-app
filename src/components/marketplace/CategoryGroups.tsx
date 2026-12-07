@@ -1,3 +1,4 @@
+import { sectionGroup, type HomeSection } from "@/lib/home-sections";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { listMpCategoriesFn } from "@/lib/marketplace.functions";
@@ -6,7 +7,7 @@ import { GROUP_LABELS, type CategoryGroup, type MpCategory } from "@/lib/marketp
 const TINTS: Record<CategoryGroup, string> = { shop: "bg-leaf/10", health: "bg-sec-health/10", beauty: "bg-saffron/15", home_services: "bg-primary/10", events: "bg-secondary" };
 
 /** Data-driven category groups (Shop, Beauty & Wellness, Home Services, Events). */
-export function MarketplaceCategoryGroups({ term = "" }: { term?: string }) {
+export function MarketplaceCategoryGroups({ term = "", section }: { term?: string; section?: HomeSection }) {
   const { data, isLoading, isError } = useQuery({ queryKey: ["mp-cats"], queryFn: () => listMpCategoriesFn(), staleTime: 5 * 60_000 });
   const cats = ((data?.categories ?? []) as MpCategory[]).filter(c => !term || c.name.toLowerCase().includes(term));
   if (isLoading) return <div className="mb-6 grid grid-cols-3 gap-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-secondary" />)}</div>;
@@ -14,7 +15,7 @@ export function MarketplaceCategoryGroups({ term = "" }: { term?: string }) {
   return (
     <div className="mb-8 space-y-6">
       {(Object.keys(GROUP_LABELS) as CategoryGroup[]).map(g => {
-        const list = cats.filter(c => c.group_key === g);
+        const list = cats.filter(c => c.group_key === g && (!section || g === sectionGroup(section)));
         if (!list.length) return null;
         return (
           <section key={g}>

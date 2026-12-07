@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
@@ -42,7 +43,7 @@ function EventPage() {
   const [busy, setBusy] = useState(false);
   const onAddr = useCallback((v: { line: string; landmark?: string }) => setAddress(v), []);
 
-  if (isLoading) return <div className="min-h-screen bg-background"><PageTop title="Loading…" /><div className="mx-auto mt-4 h-64 max-w-2xl animate-pulse rounded-2xl bg-secondary" /></div>;
+  if (isLoading) return <div className="min-h-screen bg-background"><PageTop title="Loading…" /><div className="mx-auto mt-4 h-64 max-w-2xl animate-pulse rounded-lg bg-secondary" /></div>;
   if (!data) return <div className="min-h-screen bg-background"><PageTop title="Not found" /><div className="mx-auto max-w-2xl p-4"><EmptyState title="This package isn't available" /></div></div>;
   const l = data.listing as MpListing & { partner: { name: string; slug: string; service_area: string | null } };
   const isQuote = l.transaction_type === "QUOTE_REQUEST";
@@ -66,14 +67,9 @@ function EventPage() {
 
   if (step === "form") return (
     <div className="min-h-screen bg-background pb-32">
-      <div className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-          <button onClick={() => setStep("detail")} aria-label="Back" className="grid h-9 w-9 place-items-center rounded-full border border-border">‹</button>
-          <h1 className="font-display text-lg font-bold">{custom ? "Request a quote" : "Request booking"}</h1>
-        </div>
-      </div>
+      <CustomerPageTop title={custom ? "Request a quote" : "Request booking"} onBack={() => setStep("detail")} />
       <div className="mx-auto max-w-2xl space-y-3 px-4 py-4">
-        <div className="rounded-2xl border border-border bg-card p-4 text-sm"><b>{l.name}</b>{pkg && <> · {pkg}</>}<div className="text-muted-foreground">{l.partner.name}</div></div>
+        <div className="rounded-lg border border-border bg-card p-4 text-sm"><b>{l.name}</b>{pkg && <> · {pkg}</>}<div className="text-muted-foreground">{l.partner.name}</div></div>
         <Field label="Event type">
           <div className="flex flex-wrap gap-2">{EVENT_TYPES.map(t => <button key={t} onClick={() => setEventType(t)} className={`rounded-full border px-3 py-1 text-xs font-bold ${eventType === t ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{t}</button>)}</div>
         </Field>
@@ -98,7 +94,7 @@ function EventPage() {
     <div className="min-h-screen bg-background pb-28">
       <PageTop title={l.name} back={l.category_slug ? `/explore/${l.category_slug}` : "/categories"} />
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-4 lg:max-w-4xl">
-        <div className="relative overflow-hidden rounded-3xl border border-border">
+        <div className="relative overflow-hidden rounded-lg border border-border">
           <Thumb images={l.images} icon={l.icon} className="aspect-[16/9] w-full text-7xl" />
           <FavButton type="listing" id={l.id} className="absolute right-3 top-3" />
         </div>
@@ -112,7 +108,7 @@ function EventPage() {
         </div>
         {l.description && <p className="text-sm text-muted-foreground">{l.description}</p>}
         {l.includes.length > 0 && (
-          <section className="rounded-2xl border border-border bg-card p-4">
+          <section className="rounded-lg border border-border bg-card p-4">
             <h3 className="mb-2 font-bold">What's included</h3>
             <ul className="space-y-1.5 text-sm">{l.includes.map(i => <li key={i} className="flex gap-2"><Check className="h-4 w-4 text-leaf" />{i}</li>)}</ul>
           </section>
@@ -122,7 +118,7 @@ function EventPage() {
             <h3 className="mb-2 font-bold">Packages</h3>
             <div className="grid gap-2 sm:grid-cols-3">
               {l.packages.map(p => (
-                <button key={p.name} onClick={() => setPkg(p.name)} className={`rounded-2xl border p-4 text-left ${pkg === p.name ? "border-primary bg-primary/5 ring-2 ring-primary/30" : "border-border bg-card"}`}>
+                <button key={p.name} onClick={() => setPkg(p.name)} className={`rounded-lg border p-4 text-left ${pkg === p.name ? "border-primary bg-primary/5 ring-2 ring-primary/30" : "border-border bg-card"}`}>
                   <div className="font-display font-extrabold">{p.name}</div>
                   <div className="text-lg font-extrabold">{p.price != null ? formatINR(p.price) : "Custom quote"}</div>
                   <ul className="mt-2 space-y-1 text-xs text-muted-foreground">{p.items.map(i => <li key={i}>• {i}</li>)}</ul>
@@ -131,7 +127,7 @@ function EventPage() {
             </div>
           </section>
         )}
-        <Link to="/store/$id" params={{ id: l.partner.slug }} className="flex items-center justify-between rounded-2xl border border-border bg-card p-4">
+        <Link to="/store/$id" params={{ id: l.partner.slug }} className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
           <div><div className="text-xs text-muted-foreground">Provider · Portfolio & reviews</div><div className="font-bold">{l.partner.name}</div>{l.partner.service_area && <div className="text-xs text-muted-foreground">Serves {l.partner.service_area}</div>}</div>
           <span className="text-sm font-bold text-primary">View</span>
         </Link>
@@ -152,5 +148,5 @@ function EventPage() {
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block flex-1 rounded-2xl border border-border bg-card p-4"><span className="mb-2 block text-sm font-bold">{label}</span>{children}</label>;
+  return <label className="block flex-1 rounded-lg border border-border bg-card p-4"><span className="mb-2 block text-sm font-bold">{label}</span>{children}</label>;
 }

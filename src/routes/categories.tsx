@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { MarketplaceCategoryGroups } from "@/components/marketplace/CategoryGroups";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -51,14 +52,9 @@ function CategoriesPage() {
   return (
     <div className="min-h-screen bg-background pb-24">
       {/* Top bar */}
-      <div className="sticky top-0 z-40 border-b border-border bg-background">
+      <CustomerPageTop title={"Categories & partner stores"} />
+      <div className="sticky top-0 z-20 border-b border-border bg-background">
         <div className="mx-auto max-w-7xl px-4 py-3 md:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <Link to="/" aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border hover:bg-secondary">
-              <ChevronLeft className="h-5 w-5" />
-            </Link>
-            <h1 className="font-display text-xl font-bold">Categories</h1>
-          </div>
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <input
@@ -77,7 +73,7 @@ function CategoriesPage() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 py-5 md:px-6 lg:px-8">
-        <MarketplaceCategoryGroups term={term} />
+        <MarketplaceCategoryGroups term={term} section="shop" />
 
         {/* Partnered markets */}
         <h2 className="flex items-center gap-2 font-display text-lg font-extrabold">

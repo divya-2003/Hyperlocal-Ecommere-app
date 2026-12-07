@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { ChevronLeft, IndianRupee, CheckCircle2, Clock } from "lucide-react";
@@ -6,7 +7,7 @@ import { formatINR } from "@/lib/data";
 
 export const Route = createFileRoute("/refunds")({
   component: RefundsPage,
-  head: () => ({ meta: [{ title: "Your refunds — Kartogo" }] }),
+  head: () => ({ meta: [{ title: "Your refunds — Kartogo" }, { name: "description", content: "View refund status and refunded orders in your Kartogo account." }, { property: "og:title", content: "Your refunds — Kartogo" }, { property: "og:description", content: "View refund status and refunded orders in your Kartogo account." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
 });
 
 function RefundsPage() {
@@ -98,15 +99,4 @@ function RefundsPage() {
   );
 }
 
-function TopBar() {
-  return (
-    <div className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3 md:px-6">
-        <Link to="/menu" aria-label="Back" className="grid h-9 w-9 place-items-center rounded-full border border-border hover:bg-secondary">
-          <ChevronLeft className="h-5 w-5" />
-        </Link>
-        <h1 className="font-display text-xl font-bold">Your Refunds</h1>
-      </div>
-    </div>
-  );
-}
+function TopBar() { return <CustomerPageTop title="Your refunds" back="/menu" />; }

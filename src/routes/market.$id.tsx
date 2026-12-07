@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Search, Store, Clock, MapPin, X } from "lucide-react";
@@ -57,22 +58,9 @@ function MarketPage() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="sticky top-0 z-40 border-b border-border bg-background">
+      <CustomerPageTop title={market?.name ?? "Partner market"} />
+      <div className="sticky top-0 z-20 border-b border-border bg-background">
         <div className="mx-auto max-w-2xl px-4 py-3 lg:max-w-7xl lg:px-8">
-          <div className="flex items-center gap-3">
-            <Link to="/categories" aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border hover:bg-secondary">
-              <ChevronLeft className="h-5 w-5" />
-            </Link>
-            <div className="min-w-0">
-              <h1 className="truncate font-display text-xl font-bold">{market?.name ?? (error ? "Market unavailable" : "Loading market…")}</h1>
-              {market && (
-                <div className="flex min-w-0 items-center gap-1 text-[11px] font-semibold text-muted-foreground">
-                  <MapPin className="h-3 w-3 shrink-0 text-primary" />
-                  <span className="truncate">{market.address}</span>
-                </div>
-              )}
-            </div>
-          </div>
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <input

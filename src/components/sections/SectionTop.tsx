@@ -8,10 +8,10 @@ import { useFoodBasket, foodBasketCount } from "@/lib/food-basket";
 import { EDIT_PICKUP_EVENT, useRidePickupLabel } from "@/lib/ride-pickup";
 import { useCurrentSection } from "./use-section";
 import type { HomeSection } from "@/lib/home-sections";
-import wordmark from "@/assets/kartogo-wordmark-transparent.png.asset.json";
+import logo from "@/assets/kartogo-logo.png";
 type Props = { section?: HomeSection; title?: string; onBack?: () => void };
 function Brand({ name, icon: Icon }: { name: string; icon?: typeof Search }) {
-  return <Link to="/" className="flex min-w-0 items-center gap-2" aria-label={`Kartogo ${name} home`}><img src={wordmark.url} alt="Kartogo" className="h-7 w-24 object-contain sm:h-8 sm:w-28" /><span className="flex items-center gap-1.5 border-l border-border pl-2 text-xs font-bold text-brand-blue sm:text-sm">{Icon && <Icon className="hidden h-4 w-4 sm:block" />}{name}</span></Link>;
+  return <Link to="/" className="flex min-w-0 items-center gap-1.5" aria-label={`Kartogo ${name} home`}><img src={logo} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" /><span className="text-base font-bold text-brand-blue sm:text-lg">Kartogo</span><span className="flex items-center gap-1.5 border-l border-border pl-2 text-xs font-bold text-brand-blue sm:text-sm">{Icon && <Icon className="hidden h-4 w-4 sm:block" />}{name}</span></Link>;
 }
 function Back({ onBack }: { onBack?: () => void }) { return onBack ? <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back" className="shrink-0 rounded-lg"><ArrowLeft className="h-5 w-5" /></Button> : null; }
 function Profile() { return <Button asChild variant="ghost" size="icon" className="shrink-0 rounded-full"><Link to="/menu" aria-label="Customer profile"><UserRound className="h-5 w-5" /></Link></Button>; }

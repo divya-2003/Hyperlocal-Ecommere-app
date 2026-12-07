@@ -1,3 +1,5 @@
+import { setHomeSection } from "@/lib/section-state";
+import { setFoodBasket } from "@/lib/food-basket";
 import { useCallback } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -15,7 +17,8 @@ export function useSignOut() {
   const nav = useNavigate();
   return useCallback(() => {
     logout();
-    try { sessionStorage.setItem("qk_home_section", "shop"); } catch { /* unavailable */ }
+    setHomeSection("shop");
+    setFoodBasket({ kitchenId: null, lines: [] });
     enterCustomerMode();
     toast.success("Signed out");
     void nav({ to: "/", replace: true });

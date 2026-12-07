@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useAuth, useWallet } from "@/lib/store";
@@ -216,15 +217,4 @@ function TopUpPage() {
   );
 }
 
-function TopBar() {
-  return (
-    <div className="sticky top-0 z-10 border-b border-border bg-card/95 backdrop-blur">
-      <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-3 md:px-6">
-        <Link to="/menu" aria-label="Back" className="grid h-9 w-9 place-items-center rounded-full hover:bg-secondary">
-          <ChevronLeft className="h-5 w-5" />
-        </Link>
-        <span className="font-display text-lg font-bold">Add Kartogo Cash</span>
-      </div>
-    </div>
-  );
-}
+function TopBar() { return <CustomerPageTop title="Add money" back="/wallet" />; }

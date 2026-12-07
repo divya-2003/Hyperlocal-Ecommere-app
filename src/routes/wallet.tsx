@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useAuth, useWallet } from "@/lib/store";
 import { formatINR } from "@/lib/data";
@@ -5,7 +6,7 @@ import { ChevronLeft, Wallet, ArrowDownLeft, ArrowUpRight, CheckCircle2, XCircle
 
 export const Route = createFileRoute("/wallet")({
   component: WalletPage,
-  head: () => ({ meta: [{ title: "Kartogo Cash — Wallet history" }] }),
+  head: () => ({ meta: [{ title: "Kartogo Cash — Kartogo" }, { name: "description", content: "Your Kartogo Cash balance, payments and transaction history." }, { property: "og:title", content: "Kartogo Cash — Kartogo" }, { property: "og:description", content: "Your Kartogo Cash balance, payments and transaction history." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
 });
 
 function formatWhen(at: number) {
@@ -137,15 +138,4 @@ function WalletPage() {
   );
 }
 
-function TopBar() {
-  return (
-    <div className="sticky top-0 z-10 border-b border-border bg-card/95 backdrop-blur">
-      <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3 md:px-6">
-        <Link to="/menu" aria-label="Back" className="grid h-9 w-9 place-items-center rounded-full hover:bg-secondary">
-          <ChevronLeft className="h-5 w-5" />
-        </Link>
-        <span className="font-display text-lg font-bold">Kartogo Cash</span>
-      </div>
-    </div>
-  );
-}
+function TopBar() { return <CustomerPageTop title="Kartogo Cash" back="/menu" />; }

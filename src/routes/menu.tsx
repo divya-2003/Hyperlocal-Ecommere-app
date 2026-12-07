@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { ClipboardList as MClipboard, CreditCard as MCard, Tag as MTag, Store as MStore, Printer as MPrinter, Settings as MSettings, Shield as MShield, FileText as MFile, Pencil as MPencil } from "lucide-react";
 import { LanguageSheet, useAppLanguage } from "@/components/LanguagePicker";
 import { languageLabel } from "@/lib/i18n";
@@ -365,18 +366,7 @@ function MenuPage() {
   );
 }
 
-function TopBar() {
-  return (
-    <div className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3 md:px-6">
-        <Link to="/" aria-label="Back" className="grid h-9 w-9 place-items-center rounded-full border border-border hover:bg-secondary">
-          <ChevronLeft className="h-5 w-5" />
-        </Link>
-        <h1 className="font-display text-xl font-bold">Profile</h1>
-      </div>
-    </div>
-  );
-}
+function TopBar() { return <CustomerPageTop title="Profile" back="/" />; }
 
 function QuickCard({ to, onClick, icon, label }: { to?: string; onClick?: () => void; icon: React.ReactNode; label: string }) {
   const inner = (

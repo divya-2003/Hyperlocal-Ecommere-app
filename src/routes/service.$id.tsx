@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
@@ -28,8 +29,9 @@ function ServicePage() {
   const { id } = Route.useParams();
   const { data, isLoading } = useQuery({ queryKey: ["mp-listing", id], queryFn: () => getListingFn({ data: { id } }) });
   const [booking, setBooking] = useState(false);
-  if (isLoading) return <div className="min-h-screen bg-background"><PageTop title="Loading…" /><div className="mx-auto mt-4 h-64 max-w-2xl animate-pulse rounded-2xl bg-secondary" /></div>;
+  if (isLoading) return <div className="min-h-screen bg-background"><PageTop title="Loading…" /><div className="mx-auto mt-4 h-64 max-w-2xl animate-pulse rounded-lg bg-secondary" /></div>;
   if (!data) return <div className="min-h-screen bg-background"><PageTop title="Not found" /><div className="mx-auto max-w-2xl p-4"><EmptyState title="This service isn't available" /></div></div>;
+  const isHealth = ["doctor-appointments", "hospitals-clinics", "lab-tests"].includes(data.listing.category_slug);
   const l = data.listing as MpListing & { partner: { id: string; name: string; slug: string; address: string | null; service_area: string | null } };
   if (booking) return <BookingFlow listing={l} siblings={data.siblings as MpListing[]} onBack={() => setBooking(false)} />;
 
@@ -37,32 +39,32 @@ function ServicePage() {
     <div className="min-h-screen bg-background pb-28">
       <PageTop title={l.name} />
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-4 lg:max-w-4xl">
-        <div className="relative overflow-hidden rounded-3xl border border-border bg-card">
+        <div className="relative overflow-hidden rounded-lg border border-border bg-card">
           <Thumb images={l.images} icon={l.icon} className="aspect-[16/9] w-full text-7xl" />
           <FavButton type="listing" id={l.id} className="absolute right-3 top-3" />
         </div>
         <div>
           <h2 className="font-display text-2xl font-extrabold">{l.name}</h2>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-            <span className="font-display text-2xl font-extrabold">{formatINR(Number(l.price ?? l.starting_price ?? 0))}</span>
+            <span className="font-display text-2xl font-extrabold">{l.price != null || l.starting_price != null ? formatINR(Number(l.price ?? l.starting_price)) : "Price on request"}</span>
             {l.duration_min && <span className="inline-flex items-center gap-1 text-muted-foreground"><Clock className="h-4 w-4" />{l.duration_min} minutes</span>}
             <Rating value={l.rating} count={l.review_count} />
           </div>
           <div className="mt-2 flex flex-wrap gap-2 text-xs">
-            {l.service_modes.includes("AT_SALON") && <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 font-bold"><Store className="h-3 w-3" />At salon</span>}
+            {l.service_modes.includes("AT_SALON") && <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 font-bold"><Store className="h-3 w-3" />{isHealth ? "At clinic" : "At salon"}</span>}
             {l.service_modes.includes("HOME_SERVICE") && <span className="inline-flex items-center gap-1 rounded-full bg-saffron/20 px-2.5 py-1 font-bold"><HomeIcon className="h-3 w-3" />Home service{l.home_service_fee > 0 ? ` (+${formatINR(l.home_service_fee)})` : ""}</span>}
             {l.service_area && <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1"><MapPin className="h-3 w-3" />{l.service_area}</span>}
           </div>
         </div>
         {l.description && <p className="text-sm text-muted-foreground">{l.description}</p>}
         {l.includes.length > 0 && (
-          <section className="rounded-2xl border border-border bg-card p-4">
+          <section className="rounded-lg border border-border bg-card p-4">
             <h3 className="mb-2 font-bold">What's included</h3>
             <ul className="space-y-1.5 text-sm">{l.includes.map(i => <li key={i} className="flex items-center gap-2"><Check className="h-4 w-4 text-leaf" />{i}</li>)}</ul>
           </section>
         )}
-        <Link to="/store/$id" params={{ id: l.partner.slug }} className="flex items-center justify-between rounded-2xl border border-border bg-card p-4">
-          <div className="min-w-0"><div className="text-xs text-muted-foreground">Provider details</div><div className="font-bold">{l.partner.name}</div>{(l.partner.address || l.partner.service_area) && <div className="truncate text-xs text-muted-foreground">{l.partner.address ?? l.partner.service_area}</div>}<div className="text-xs font-semibold text-leaf">Kartogo verified partner</div></div>
+        <Link to="/store/$id" params={{ id: l.partner.slug }} className="flex items-center justify-between rounded-lg border border-border bg-card p-4">
+          <div className="min-w-0"><div className="text-xs text-muted-foreground">Provider details</div><div className="font-bold">{l.partner.name}</div>{(l.partner.address || l.partner.service_area) && <div className="truncate text-xs text-muted-foreground">{l.partner.address ?? l.partner.service_area}</div>}</div>
           <span className="text-sm font-bold text-primary">View profile</span>
         </Link>
         <section>
@@ -88,6 +90,7 @@ function BookingFlow({ listing, siblings, onBack }: { listing: MpListing & { par
   const { customerToken } = useAuth();
   const nav = useNavigate();
   const services = [listing, ...siblings.filter(s => s.transaction_type === "SERVICE_BOOKING" || s.transaction_type === "HOME_SERVICE_BOOKING")];
+  const isHealth = ["doctor-appointments", "hospitals-clinics", "lab-tests"].includes(listing.category_slug);
   const isHomeOnly = listing.transaction_type === "HOME_SERVICE_BOOKING";
   const [svc, setSvc] = useState<MpListing>(listing);
   const modes = (svc.service_modes.length ? svc.service_modes : ["AT_SALON"]) as ServiceMode[];
@@ -138,12 +141,7 @@ function BookingFlow({ listing, siblings, onBack }: { listing: MpListing & { par
 
   return (
     <div className="min-h-screen bg-background pb-32">
-      <div className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-          <button onClick={onBack} aria-label="Back" className="grid h-9 w-9 place-items-center rounded-full border border-border">‹</button>
-          <h1 className="font-display text-lg font-bold">Book {isHomeOnly ? "home service" : "appointment"}</h1>
-        </div>
-      </div>
+      <CustomerPageTop title={`Book ${isHomeOnly ? "home service" : "appointment"}`} onBack={onBack} />
       <div className="mx-auto max-w-2xl space-y-3 px-4 py-4">
         <Step n={++n} title="Select service">
           <div className="space-y-2">
@@ -160,7 +158,7 @@ function BookingFlow({ listing, siblings, onBack }: { listing: MpListing & { par
             <div className="flex gap-2">
               {modes.map(m => (
                 <button key={m} onClick={() => setMode(m)} className={`flex flex-1 items-center justify-center gap-2 rounded-xl border p-3 text-sm font-bold ${mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>
-                  {m === "AT_SALON" ? <><Store className="h-4 w-4" />At Salon</> : <><HomeIcon className="h-4 w-4" />Home Service</>}
+                  {m === "AT_SALON" ? <><Store className="h-4 w-4" />{isHealth ? "At clinic" : "At Salon"}</> : <><HomeIcon className="h-4 w-4" />Home Service</>}
                 </button>
               ))}
             </div>
@@ -203,7 +201,7 @@ function BookingFlow({ listing, siblings, onBack }: { listing: MpListing & { par
             {fee > 0 && <Row k="Home service fee" v={formatINR(fee)} />}
             <div className="flex justify-between border-t border-border pt-2 font-display text-base font-extrabold"><span>Total</span><span>{formatINR(price + fee)}</span></div>
           </dl>
-          <p className="mt-2 text-[11px] text-muted-foreground">Pay at the salon or to the professional after the service.</p>
+          <p className="mt-2 text-[11px] text-muted-foreground">Pay the provider after the appointment or service.</p>
         </Step>
       </div>
       <div className="above-bnav fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 backdrop-blur">
@@ -217,7 +215,7 @@ function BookingFlow({ listing, siblings, onBack }: { listing: MpListing & { par
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-border bg-card p-4">
+    <section className="rounded-lg border border-border bg-card p-4">
       <h3 className="mb-3 flex items-center gap-2 font-bold"><span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-xs text-primary-foreground">{n}</span>{title}</h3>
       {children}
     </section>
