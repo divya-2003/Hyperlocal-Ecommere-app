@@ -229,3 +229,7 @@ body:has(nav[data-bottom-nav]) .above-bnav { bottom: calc(3.6rem + env(safe-area
 .ride-pin-drop { border-radius:4px; background:var(--primary); }
 .customer-experience .leaflet-container { font-family:var(--font-sans); }
 @media (prefers-reduced-motion: reduce) { .customer-experience * { scroll-behavior:auto; transition-duration:0.01ms !important; } }
+
+.customer-experience [role="tablist"] { --background: oklch(0.985 0.025 95); --foreground: oklch(0.18 0.01 60); }
+.customer-experience .section-top { position:relative; }
+.customer-experience .rounded-3xl { border-radius:0.5rem; }

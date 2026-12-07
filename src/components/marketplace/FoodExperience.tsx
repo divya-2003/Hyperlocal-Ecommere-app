@@ -18,12 +18,12 @@ import { listFoodMenusFn } from "@/lib/food-menu.functions";
 // Kitchen staff edit dishes from the kitchen portal; the static list is only
 // shown for the first moment before the live menu arrives.
 function useFoodMenus(): Kitchen[] {
-  const { data } = useQuery({
+  const query = useQuery({
     queryKey: ["food-menus"],
     queryFn: async () => (await listFoodMenusFn()).kitchens as Kitchen[],
     staleTime: 60_000,
   });
-  return data ?? [];
+  return { menus: query.data ?? [], loading: query.isLoading, error: query.isError, retry: query.refetch };
 }
 
 
@@ -37,8 +37,8 @@ function VegMark({ veg }: { veg: boolean }) {
 export function FoodExperience({ embedded = false, initialQ = "", initialKitchen, initialCart = false, view }: { embedded?: boolean; initialQ?: string; initialKitchen?: string; initialCart?: boolean; view?: string }) {
   const { customerToken } = useAuth();
   const nav = useNavigate();
-  const menus = useFoodMenus();
-  const [kitchenId, setKitchenId] = useState<string | null>(() => KITCHENS.some(k => k.id === initialKitchen) ? initialKitchen ?? null : null);
+  const { menus, loading: menusLoading, error: menusError, retry: retryMenus } = useFoodMenus();
+  const [kitchenId, setKitchenId] = useState<string | null>(initialKitchen ?? null);
   const kitchen = useMemo(() => menus.find(k => k.id === kitchenId) ?? null, [menus, kitchenId]);
   const [vegOnly, setVegOnly] = useState(false);
   const [q, setQ] = useState(initialQ);
@@ -107,7 +107,7 @@ export function FoodExperience({ embedded = false, initialQ = "", initialKitchen
           <>
             <div className="mb-6 border-b border-border pb-6"><p className="text-xs font-bold uppercase text-primary">Kartogo Food</p><h1 className="mt-2 text-3xl font-bold sm:text-4xl">{initialCart ? "Your food basket" : view === "cuisines" ? "Find your favourite cuisine." : view === "offers" ? "Kitchen specials" : "What's on the menu today?"}</h1><p className="mt-3 text-sm text-muted-foreground">Meals and favourites from local kitchens.</p></div>
             {initialCart && !lines.length && <p className="mb-5 border-y border-border py-6 text-sm text-muted-foreground">Your food basket is empty. Choose a kitchen to start your order.</p>}
-            <form onSubmit={e => { e.preventDefault(); void nav({ to: "/food", search: { q } }); }} className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input aria-label="Search restaurants and dishes" value={q} onChange={e => setQ(e.target.value)} placeholder="Search restaurants, cuisines & dishes" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none" /><Button variant="ghost" size="sm" type="submit">Search</Button></form>
+            {!embedded && <form onSubmit={e => { e.preventDefault(); void nav({ to: "/food", search: { q } }); }} className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input aria-label="Search restaurants and dishes" value={q} onChange={e => setQ(e.target.value)} placeholder="Search restaurants, cuisines & dishes" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none" /><Button variant="ghost" size="sm" type="submit">Search</Button></form>}
             {view === "cuisines" && <div className="mb-5 flex flex-wrap gap-2">{Array.from(new Set(menus.flatMap(k => k.cuisine.split("·").map(c => c.trim())))).map(c => <Button key={c} variant="outline" onClick={() => setQ(c)}>{c}</Button>)}<Button variant="ghost" onClick={() => setQ("")}>All</Button></div>}
             <div className="mt-4 flex gap-2">
               <Button size="natural" variant="ghost" onClick={() => setVegOnly(v => !v)} className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${vegOnly ? "border-leaf bg-leaf/10 text-leaf" : "border-border"}`}><VegMark veg /> Veg only</Button>
@@ -132,7 +132,9 @@ export function FoodExperience({ embedded = false, initialQ = "", initialKitchen
                   </div>
                 </Button>
               ))}
-              {kitchens.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No kitchens match your search.</p>}
+              {menusLoading && <p role="status" className="py-10 text-sm text-muted-foreground">Loading kitchens…</p>}
+              {menusError && <div role="alert" className="py-8"><p className="text-sm text-muted-foreground">Kitchens couldn't be loaded.</p><Button variant="outline" className="mt-3" onClick={() => void retryMenus()}>Try again</Button></div>}
+              {!menusLoading && !menusError && kitchens.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No kitchens match your search.</p>}
             </div>
           </>
         ) : checkout ? (

@@ -1,3 +1,4 @@
+import { AdaptiveListing, AdaptivePartner } from "@/components/sections/AdaptiveListing";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Clock, Star, Home as HomeIcon } from "lucide-react";
@@ -34,8 +35,8 @@ function StorePage() {
   return (
     <div className="min-h-screen bg-background pb-28">
       <PageTop title={p.name} back="/" />
-      <div className="mx-auto max-w-2xl space-y-5 px-4 py-4 lg:max-w-5xl">
-        <div className="relative rounded-3xl border border-border bg-card p-4 shadow-pop">
+      <div className="mx-auto max-w-7xl space-y-7 px-4 py-5 lg:px-8">
+        <div className="relative border-b border-border bg-card py-6">
           <div className="flex gap-4">
             <Thumb images={p.photos} icon={p.icon} className="h-20 w-20 shrink-0 rounded-2xl" />
             <div className="min-w-0 flex-1">
@@ -62,7 +63,7 @@ function StorePage() {
 
         <section id="offerings">
           <h3 className="mb-2 font-display text-lg font-bold">{kind === "EVENT_PROVIDER" ? "Packages & portfolio" : kind === "RETAILER" || kind === "FURNITURE_SELLER" ? "Products" : "Services"}</h3>
-          {listings.length ? <div className="grid grid-cols-2 gap-3 md:grid-cols-3">{listings.map(l => <ListingCard key={l.id} l={l} />)}</div> : <EmptyState title="No listings yet" />}
+          {listings.length ? <div className={`grid gap-4 ${kind === "RETAILER" || kind === "FURNITURE_SELLER" ? "grid-cols-2 md:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"}`}>{listings.map(l => <AdaptiveListing key={l.id} l={l} />)}</div> : <EmptyState title="No listings yet" />}
         </section>
 
         {staff.length > 0 && (

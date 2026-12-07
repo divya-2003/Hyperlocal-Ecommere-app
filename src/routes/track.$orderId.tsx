@@ -1,3 +1,4 @@
+import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -191,22 +192,9 @@ function TrackOrderPage() {
   const head = HEADLINE[order.status];
 
   return (
-    <main className="mx-auto min-h-screen max-w-md bg-background pb-10">
+    <main className="mx-auto min-h-screen max-w-7xl bg-background pb-24">
       {/* Top bar */}
-      <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur">
-        <button
-          type="button"
-          aria-label="Go back"
-          onClick={() => void navigate({ to: "/orders", replace: true })}
-          className="grid h-9 w-9 place-items-center rounded-full border border-dashed border-primary/50 text-primary"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        <h1 className="font-display text-lg font-bold text-primary">Order {order.id}</h1>
-        <Link to="/support" aria-label="Help" className="grid h-9 w-9 place-items-center rounded-full border border-border text-primary">
-          <HelpCircle className="h-4 w-4" />
-        </Link>
-      </div>
+      <CustomerPageTop title={`Order ${order.id}`} onBack={() => void navigate({ to: "/orders", replace: true })} />
 
       {/* Map */}
       <div className="relative">

@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Plus, Minus, Heart, BellRing, Zap, Share2 } from "lucide-react";
 import { useState } from "react";
@@ -92,7 +93,7 @@ export function ProductCard({ p, bestseller, recommendationType, onProductOpen, 
 
   return (
     <div
-      className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border bg-card transition hover:shadow-pop"
+      className="group flex cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-card transition hover:shadow-pop"
       onClick={(e) => {
         // Anywhere on the card opens the product; its own buttons, links and
         // pop-ups (share dialog) keep their own behaviour.
@@ -102,7 +103,7 @@ export function ProductCard({ p, bestseller, recommendationType, onProductOpen, 
         nav({ to: "/product/$id", params: { id: p.id } });
       }}
     >
-      <Link onClick={() => onProductOpen?.(p.id)} to="/product/$id" params={{ id: p.id }} className="relative grid aspect-square place-items-center overflow-hidden bg-cream bg-grain">
+      <Link onClick={() => onProductOpen?.(p.id)} to="/product/$id" params={{ id: p.id }} className="relative grid aspect-square place-items-center overflow-hidden bg-secondary/40">
         {photos.length > 1 ? (
           <SwipePhotos photos={photos} alt={p.name} className="h-full w-full" />
         ) : p.image ? (
@@ -137,15 +138,15 @@ export function ProductCard({ p, bestseller, recommendationType, onProductOpen, 
           </span>
         )}
 
-        <button
+        <Button variant="ghost" size="natural"
           onClick={handleWishlist}
           aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={wished}
           className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-card/90 shadow-pop backdrop-blur transition hover:bg-card"
         >
           <Heart className={`h-4 w-4 ${wished ? "fill-primary text-primary" : "text-muted-foreground"}`} />
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost" size="natural"
           onClick={(e) => {
             e.preventDefault(); e.stopPropagation();
             setShareOpen(true);
@@ -154,53 +155,53 @@ export function ProductCard({ p, bestseller, recommendationType, onProductOpen, 
           className="absolute right-2 top-11 grid h-8 w-8 place-items-center rounded-full bg-card/90 shadow-pop backdrop-blur transition hover:bg-card"
         >
           <Share2 className="h-4 w-4 text-muted-foreground" />
-        </button>
+        </Button>
       </Link>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <Link onClick={() => onProductOpen?.(p.id)} to="/product/$id" params={{ id: p.id }} className="line-clamp-2 text-sm font-semibold leading-snug hover:text-primary">
           {highlight ? <HighlightText text={p.name} query={highlight} /> : p.name}
         </Link>
         <div className="text-xs text-muted-foreground">{p.unit}</div>
-        <div className="mt-1 flex items-end justify-between gap-2">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-2">
           <div>
             <div className="font-display text-base font-bold">{formatINR(p.price)}</div>
             {p.mrp && p.mrp > p.price && <div className="text-xs text-muted-foreground line-through">{formatINR(p.mrp)}</div>}
           </div>
           {out ? (
-            <button
+            <Button variant="ghost" size="natural"
               onClick={() => void handleNotify()}
               disabled={notifying || notified}
               className="inline-flex min-w-0 items-center gap-1 rounded-lg border border-saffron bg-saffron/15 px-2.5 py-1.5 text-left text-xs font-bold leading-tight text-foreground transition hover:bg-saffron/30 disabled:opacity-70"
             >
               <BellRing className="h-3 w-3 shrink-0" /> {notified ? "We will" : notifying ? "…" : "NOTIFY ME"}
-            </button>
+            </Button>
           ) : inCart ? (
             /* Compact quantity stepper: − count + */
             <div className="inline-flex shrink-0 items-center overflow-hidden rounded-lg bg-primary text-primary-foreground">
-              <button
+              <Button variant="ghost" size="natural"
                 aria-label={`Decrease quantity of ${p.name}`}
                 onClick={() => setQty(p.id, inCart.qty - 1)}
                 className="grid h-8 w-8 place-items-center transition hover:bg-primary/80"
               >
                 <Minus className="h-3 w-3" />
-              </button>
+              </Button>
               <span className="min-w-6 text-center text-xs font-bold">{inCart.qty}</span>
-              <button
+              <Button variant="ghost" size="natural"
                 aria-label={`Increase quantity of ${p.name}`}
                 disabled={inCart.qty >= Math.min(p.maxPerOrder || Infinity, p.stock)}
                 onClick={() => setQty(p.id, inCart.qty + 1)}
                 className="grid h-8 w-8 place-items-center transition hover:bg-primary/80 disabled:opacity-50"
               >
                 <Plus className="h-3 w-3" />
-              </button>
+              </Button>
             </div>
           ) : (
-            <button
+            <Button variant="ghost" size="natural"
               onClick={handleAdd}
               className="inline-flex items-center gap-1 rounded-lg border border-primary px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
             >
               <Plus className="h-3 w-3" /> ADD
-            </button>
+            </Button>
           )}
         </div>
         {!out && !lowStock && !!p.maxPerOrder && (

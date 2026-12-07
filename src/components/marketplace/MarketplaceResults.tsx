@@ -1,3 +1,4 @@
+import { AdaptiveListing, AdaptivePartner } from "@/components/sections/AdaptiveListing";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { listMpCategoriesFn, listCategoryFn, searchMarketplaceFn } from "@/lib/marketplace.functions";
 import { ListingCard, PartnerCard } from "./Cards";
@@ -30,15 +31,15 @@ export function MarketplaceResults({ q, section }: { q: string; section?: HomeSe
         if (!items.length) return null;
         return (
           <section key={g.key}>
-            <h3 className="mb-2 font-display text-base font-extrabold">{g.title}</h3>
-            <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">{items.map(l => <ListingCard key={l.id} l={l} compact />)}</div>
+            <h3 className="mb-2 font-display text-base font-extrabold">{section === "health" ? "Healthcare services" : g.title}</h3>
+            <div className={section && section !== "shop" ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]"}>{items.map(l => <AdaptiveListing key={l.id} l={l} compact />)}</div>
           </section>
         );
       })}
       {partners.length > 0 && (
         <section>
-          <h3 className="mb-2 font-display text-base font-extrabold">Stores & providers</h3>
-          <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">{partners.map(p => <PartnerCard key={p.id} p={p} compact />)}</div>
+          <h3 className="mb-2 font-display text-base font-extrabold">{section === "health" ? "Healthcare providers" : "Stores & providers"}</h3>
+          <div className={section && section !== "shop" ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]"}>{partners.map(p => <AdaptivePartner key={p.id} p={p} compact />)}</div>
         </section>
       )}
       {(!section || section === "shop") && <h3 className="font-display text-base font-extrabold">Products</h3>}
