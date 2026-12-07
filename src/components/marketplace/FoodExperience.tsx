@@ -17,7 +17,7 @@ import { listFoodMenusFn } from "@/lib/food-menu.functions";
 
 // Kitchen staff edit dishes from the kitchen portal; the static list is only
 // shown for the first moment before the live menu arrives.
-function useFoodMenus(): Kitchen[] {
+function useFoodMenus() {
   const query = useQuery({
     queryKey: ["food-menus"],
     queryFn: async () => (await listFoodMenusFn()).kitchens as Kitchen[],
@@ -137,6 +137,8 @@ export function FoodExperience({ embedded = false, initialQ = "", initialKitchen
               {!menusLoading && !menusError && kitchens.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No kitchens match your search.</p>}
             </div>
           </>
+        ) : initialCart && !checkout ? (
+          <div className="mx-auto max-w-3xl space-y-4"><h1 className="text-2xl font-bold">Your food basket</h1><p className="text-sm text-muted-foreground">{kitchen.name}</p>{lines.map(l => <article key={l.key} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"><div className="min-w-0"><h2 className="font-semibold">{l.dish.name}</h2><p className="mt-1 text-sm text-muted-foreground">{formatINR(dishUnitPrice(l.dish, l.addons))}</p></div><div className="flex items-center gap-3"><Button variant="outline" size="icon" aria-label="Decrease" onClick={() => dec(l.dish.id)}><Minus className="h-4 w-4" /></Button><b>{l.qty}</b><Button variant="outline" size="icon" aria-label="Increase" onClick={() => add(l.dish, l.addons)}><Plus className="h-4 w-4" /></Button></div></article>)}<Button variant="outline" onClick={() => void nav({ to: "/food", search: { kitchen: kitchen.id } })}>Add more dishes</Button></div>
         ) : checkout ? (
           <div className="mx-auto max-w-3xl space-y-4">
             <div className="rounded-2xl border border-border bg-card p-4">

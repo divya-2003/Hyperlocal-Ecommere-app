@@ -47,7 +47,7 @@ export function ShopCategoryStrip({ term = "" }: { term?: string }) {
   );
 }
 
-export function HomeMarketplace({ section = "shop", term = "", hideNames }: { section?: Exclude<HomeSection, "food" | "rides">; term?: string; /** Names already listed elsewhere on the page — hidden here to avoid duplicates. */ hideNames?: string[] }) {
+export function HomeMarketplace({ section = "shop", term = "", hideNames, hideCategories = false }: { section?: Exclude<HomeSection, "food" | "rides">; term?: string; /** Names already listed elsewhere on the page — hidden here to avoid duplicates. */ hideNames?: string[]; hideCategories?: boolean }) {
   const cats = useQuery({ queryKey: ["mp-cats"], queryFn: () => listMpCategoriesFn(), staleTime: 5 * 60_000 });
   const categories = sectionCategories((cats.data?.categories ?? []) as MpCategory[], section);
   const results = useQueries({ queries: categories.map(c => ({ queryKey: ["mp-category", c.slug], queryFn: () => listCategoryFn({ data: { slug: c.slug } }), staleTime: 60_000 })) });
@@ -69,7 +69,7 @@ export function HomeMarketplace({ section = "shop", term = "", hideNames }: { se
         <h2 className={`font-display text-2xl font-extrabold ${d.colour}`}>{d.title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{d.note}</p>
       </div>}
-      {section === "shop" ? <div className="mb-6"><ShopCategoryStrip term={term} /></div> : <div className={`mb-6 grid gap-3 ${section === "events" ? "grid-cols-2 md:grid-cols-4" : "grid-cols-3 sm:grid-cols-4 lg:grid-cols-6"}`}>
+      {hideCategories ? null : section === "shop" ? <div className="mb-6"><ShopCategoryStrip term={term} /></div> : <div className={`mb-6 grid gap-3 ${section === "events" ? "grid-cols-2 md:grid-cols-4" : "grid-cols-3 sm:grid-cols-4 lg:grid-cols-6"}`}>
         {categories.filter(c => !q || c.name.toLowerCase().includes(q)).map(c => (
           <Link key={c.slug} to="/explore/$slug" params={{ slug: c.slug }} onClick={() => rememberOrigin(c.slug)} className="overflow-hidden rounded-xl border border-border bg-card">
             {c.image_url ? <img src={c.image_url} alt={c.name} loading="lazy" className={`${section === "events" ? "aspect-[3/2]" : "aspect-square"} w-full object-cover`} /> : <span className="grid aspect-square place-items-center bg-secondary text-4xl">{c.icon}</span>}

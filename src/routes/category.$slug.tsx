@@ -24,7 +24,11 @@ export const Route = createFileRoute("/category/$slug")({
   head: ({ loaderData }) => ({
     meta: [
       { title: `${loaderData?.cat.name ?? "Category"} — Kartogo Ongole` },
-      { name: "description", content: `Shop ${loaderData?.cat.name} delivered in 15 minutes across Ongole.` },
+      { name: "description", content: `Shop ${loaderData?.cat.name ?? "products"} with Kartogo in Ongole.` },
+      { property: "og:title", content: `${loaderData?.cat.name ?? "Category"} — Kartogo Shop` },
+      { property: "og:description", content: "Browse current product prices and availability on Kartogo." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Store, Ticket, Printer, Zap } from "lucide-react";
-import { HomeMarketplace } from "@/components/marketplace/HomeMarketplace";
+import { HomeMarketplace, ShopCategoryStrip } from "@/components/marketplace/HomeMarketplace";
 import { ProductCard } from "@/components/ProductCard";
 import { RecommendationRow } from "@/components/RecommendationRow";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,7 @@ export function ShopHome({ view }: { view?: string }) {
   const discounts = unique.filter(p => p.mrp && p.mrp > p.price);
   const rest = view === "offers" ? discounts : unique.filter(p => !displayed.has(p.id));
   return <div className="space-y-8 py-5 sm:py-7">
-    {view !== "offers" && <><HomeMarketplace section="shop" hideNames={unique.map(p => p.name)} /><figure className="relative overflow-hidden bg-secondary"><img src={promo} alt="Groceries and everyday essentials" fetchPriority="high" className="h-48 w-full object-cover sm:h-60" /><figcaption className="absolute inset-y-0 left-0 flex w-3/5 flex-col justify-center px-5 sm:px-8"><p className="text-xs font-bold uppercase text-foreground">Kartogo Shop</p><h1 className="mt-2 text-2xl font-bold text-foreground sm:text-3xl">Everyday essentials.<br />Neighbourhood favourites.</h1><Link to="/categories" className="mt-5 flex items-center gap-2 text-sm font-bold text-foreground">Shop categories<ArrowRight className="h-4 w-4" /></Link></figcaption></figure></>}
+    {view !== "offers" && <><ShopCategoryStrip /><figure className="relative overflow-hidden bg-secondary"><img src={promo} alt="Groceries and everyday essentials" fetchPriority="high" className="h-48 w-full object-cover sm:h-60" /><figcaption className="absolute inset-y-0 left-0 flex w-3/5 flex-col justify-center px-5 sm:px-8"><p className="text-xs font-bold uppercase text-foreground">Kartogo Shop</p><h1 className="mt-2 text-2xl font-bold text-foreground sm:text-3xl">Everyday essentials.<br />Neighbourhood favourites.</h1><Link to="/categories" className="mt-5 flex items-center gap-2 text-sm font-bold text-foreground">Shop categories<ArrowRight className="h-4 w-4" /></Link></figcaption></figure><HomeMarketplace section="shop" hideNames={unique.map(p => p.name)} hideCategories /></>}
     <Coupons />
     {view !== "offers" && rails.map(r => <RecommendationRow key={r.title} title={r.title} items={r.items} quickBadgeFor={p => quick && isQuickProduct(p)} />)}
     <section><Heading title={view === "offers" ? "Special offers" : "More to explore"} note={view === "offers" ? "Current prices and savings from the catalogue." : undefined} /><div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">{rest.map(p => <ProductCard key={p.id} p={p} quickBadge={quick && isQuickProduct(p)} />)}</div>{!rest.length && <p className="py-8 text-sm text-muted-foreground">{view === "offers" ? "No discounted products are listed right now." : "No more products to show."}</p>}</section>
