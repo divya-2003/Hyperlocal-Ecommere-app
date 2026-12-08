@@ -168,12 +168,14 @@
 - [x] Category pages use the full page width on every screen size
 
 ## Section-wise customer interface redesign
-- [ ] Inspect customer pages, reusable controls and supported data
-- [ ] Establish independent section top/bottom navigation without changing SectionBar
-- [ ] Redesign Shop discovery and existing shopping pages
-- [ ] Redesign Food discovery, menus and food basket presentation
-- [ ] Redesign Rides with map-first booking presentation
-- [ ] Redesign Health with truthful provider/category states
-- [ ] Redesign Beauty, Home Services and Events using existing listings/bookings
-- [ ] Audit section switching, navigation, customer routes and mobile/tablet/desktop layouts
-- [ ] Report missing data/functions and unverified signed-in/payment journeys
+- [x] Inspect customer pages, reusable controls and supported data
+- [x] Establish independent section top/bottom navigation without changing SectionBar
+- [x] Redesign Shop discovery and existing shopping pages
+- [x] Redesign Food discovery, menus and food basket presentation
+- [x] Redesign Rides with map-first booking presentation
+- [x] Redesign Health with truthful provider/category states
+- [x] Redesign Beauty, Home Services and Events using existing listings/bookings
+- [x] Audit section switching, navigation, customer routes and mobile/tablet/desktop layouts
+- [x] Report missing data/functions and unverified signed-in/payment journeys
+
+- [ ] Verify signed-in checkout, payment settlement, confirmed service/event booking and rider dispatch — existing customer/rider phone sessions are unavailable; the temporary auth test user does not supply those sessions.

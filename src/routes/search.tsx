@@ -18,7 +18,7 @@ import { catalogProductInShop } from "@/lib/home-sections";
 import type { MpCategory } from "@/lib/marketplace";
 import { Button } from "@/components/ui/button";
 
-const SearchSchema = z.object({ q: z.string().optional().default(""), section: z.enum(["shop", "health", "beauty", "home", "events"]).optional() });
+const SearchSchema = z.object({ q: z.string().optional().default(""), section: z.enum(["shop", "health", "beauty", "home", "events"]).optional(), sort: z.string().optional(), min: z.string().optional(), max: z.string().optional(), available: z.string().optional() });
 
 export const Route = createFileRoute("/search")({
   validateSearch: SearchSchema,
@@ -40,7 +40,7 @@ const SEARCH_TERMS = ["avakaya", "maggi", "agarbatti", "milk", "bread", "paneer"
 const POPULAR = ["avakaya", "maggi", "milk", "bread", "coffee", "agarbatti"];
 
 function SearchPage() {
-  const { q, section } = Route.useSearch();
+  const { q, section, sort, min, max, available } = Route.useSearch();
   const { products: allProducts } = useCatalog();
   const cats = useQuery({ queryKey: ["mp-cats"], queryFn: () => listMpCategoriesFn(), staleTime: 5 * 60_000 });
   const serviceSearch = section && section !== "shop";
@@ -100,11 +100,18 @@ function SearchPage() {
   useEffect(() => {
     const value = debounced.trim();
     if (value === (q ?? "").trim()) return;
-    void nav({ to: "/search", search: { q: value, section }, replace: true });
+    void nav({ to: "/search", search: { q: value, section, sort, min, max, available }, replace: true });
   }, [debounced]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const query = q.trim().toLowerCase();
-  const results = useMemo(() => rankProducts(products, query), [products, query]);
+  const results = useMemo(() => {
+    const low = min ? Number(min) : 0; const high = max ? Number(max) : Infinity;
+    const rows = rankProducts(products, query).filter(p => (available !== "yes" || p.stock > 0) && p.price >= (Number.isFinite(low) ? low : 0) && p.price <= (Number.isFinite(high) ? high : Infinity));
+    if (sort === "price_low") rows.sort((a, b) => a.price - b.price);
+    if (sort === "price_high") rows.sort((a, b) => b.price - a.price);
+    return rows;
+  }, [products, query, sort, min, max, available]);
+  const updateFilter = (key: "sort" | "min" | "max" | "available", value: string) => void nav({ to: "/search", search: { q, section, sort, min, max, available, [key]: value }, replace: true });
 
   const categoryNames = useMemo(() => serviceSearch ? [] : CATEGORIES.map(c => c.name), [serviceSearch]);
   const slugOf = (name: string) => CATEGORIES.find(c => c.name === name)?.slug ?? "";
@@ -125,7 +132,7 @@ function SearchPage() {
   const submitSearch = (value: string) => {
     setInput(value);
     setDropdownOpen(false);
-    void nav({ to: "/search", search: { q: value, section }, replace: true });
+    void nav({ to: "/search", search: { q: value, section, sort, min, max, available }, replace: true });
   };
 
   // While typing, results take over the full screen (own scrollbar) so the
@@ -271,6 +278,12 @@ function SearchPage() {
           </section>
         )}
 
+        {query && !serviceSearch && <div className="mb-5 flex flex-wrap items-center gap-3 border-y border-border py-3">
+          <label className="flex items-center gap-2 text-xs font-semibold">Sort<select aria-label="Sort product results" value={sort ?? "relevance"} onChange={e => updateFilter("sort", e.target.value)} className="min-h-10 rounded-lg border border-border bg-card px-2"><option value="relevance">Relevance</option><option value="price_low">Price: low to high</option><option value="price_high">Price: high to low</option></select></label>
+          <label className="text-xs font-semibold">Min ₹<input aria-label="Minimum product price" type="number" min="0" value={min ?? ""} onChange={e => updateFilter("min", e.target.value)} className="ml-2 min-h-10 w-20 rounded-lg border border-border bg-card px-2" /></label>
+          <label className="text-xs font-semibold">Max ₹<input aria-label="Maximum product price" type="number" min="0" value={max ?? ""} onChange={e => updateFilter("max", e.target.value)} className="ml-2 min-h-10 w-20 rounded-lg border border-border bg-card px-2" /></label>
+          <label className="flex min-h-10 items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={available === "yes"} onChange={e => updateFilter("available", e.target.checked ? "yes" : "")} />In stock only</label>
+        </div>}
         {query ? (
           <>
             <h2 className="font-display text-xl font-extrabold">

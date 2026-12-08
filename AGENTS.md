@@ -41,3 +41,5 @@
 - Seller-triggered customer notifications use fixed wording and only reach customers who already contacted that business; seller-typed text is shown inside the app, never pushed.
 - The opening sequence (SplashScreen) plays once per browser session: navy brand splash, then the white service intro for customers only (portals and reduced-motion visitors skip it); its start time lives at module scope so remounts resume instead of cancelling it.
 - On touch devices the admin layout turns a back that jumps several entries at once (a GO of more than one step) into a one-step back, so the back gesture always returns to the admin page opened right before.
+
+- Customer section chrome uses the shared section store and route/category identity; replace each page's header owner, never add a second root header. Keep portal themes outside CustomerFrame so customer redesigns cannot alter operational portals.

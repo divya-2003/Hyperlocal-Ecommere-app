@@ -68,9 +68,10 @@ function NotificationSettingsPage() {
 
   if (!customerToken) {
     return (
-      <div className="min-h-screen bg-background px-4 py-16 text-center">
-        <h1 className="font-display text-2xl font-bold">Please login</h1>
-        <Link to="/login" className="mt-5 inline-flex rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground">Login with OTP</Link>
+      <div className="min-h-screen bg-background">
+        <CustomerPageTop title="Notifications" back="/menu" />
+        <div className="px-4 py-16 text-center"><h1 className="font-display text-2xl font-bold">Please login</h1>
+        <Link to="/login" className="mt-5 inline-flex rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground">Login with OTP</Link></div>
       </div>
     );
   }

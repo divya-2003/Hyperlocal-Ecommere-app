@@ -7,7 +7,7 @@ import { User2, Phone, MapPin } from "lucide-react";
 
 export const Route = createFileRoute("/account")({
   component: AccountPage,
-  head: () => ({ meta: [{ title: "My account — Kartogo" }] }),
+  head: () => ({ meta: [{ title: "My account — Kartogo" }, { name: "description", content: "Manage your Kartogo customer account details." }, { property: "og:title", content: "My account — Kartogo" }, { property: "og:description", content: "Your Kartogo customer profile and account details." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
 });
 
 function AccountPage() {
