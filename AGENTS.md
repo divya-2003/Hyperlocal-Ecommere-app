@@ -27,7 +27,7 @@
 - Use the modular @firebase/app and @firebase/messaging packages for push, not the umbrella firebase package, because it bundles Firestore and its vulnerable gRPC dependency that the app never uses.
 - Quick availability and delivery minutes per area come from admin delivery areas (text match or map point + radius) applied server-side in the serviceability checks; saved locations carry the resulting quick flag and are re-checked once per app open so admin changes reach existing addresses.
 - Cart lines can be unticked; checkout buys and clears only ticked lines, so unticked products stay in the cart.
-- Lovable AI calls go through src/lib/ai-responses.server.ts (Responses API, streamed, structured output) and every AI result shown to shoppers is cached in the database, because those endpoints are public and each call is billed.
+- Lovable AI uses @lovable.dev/ai-gateway through ai-responses.server.ts (streamed, structured Responses); shopper results must be cached before display because public calls are billed. Related picks revalidate live stock and coalesce per-worker calls.
 - App translation is a DOM-level translator (PageTranslator) backed by cached AI translations per language; admin paths are never translated and text that keeps changing is skipped, so new UI text needs no translation keys.
 - The customer bottom bar renders once in the root for every non-portal page except payment and sign-in; pages with their own fixed action bars add the above-bnav class so both stay visible.
 - Local-store (marketplace) products live in the cart as mp:<listingId> lines with a snapshot, and checkout places them as store orders alongside the Kartogo order.

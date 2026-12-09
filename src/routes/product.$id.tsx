@@ -358,7 +358,6 @@ function ProductPage() {
           </div>
         )}
 
-        <AiAlsoLike productId={p.id} className="mt-3 border-b border-border bg-card p-4" />
       </div>
 
       {/* ---------- Desktop (laptop) layout: breadcrumb, image grid left, buying panel right ---------- */}
@@ -545,8 +544,9 @@ function ProductPage() {
           </div>
         )}
 
-        <AiAlsoLike productId={p.id} className="mt-6 border-t border-border bg-card p-5" />
       </div>
+
+      <AiAlsoLike productId={p.id} className="mx-auto mt-6 max-w-7xl border-t border-border bg-card px-4 py-5 lg:px-6" />
 
       <RestockSnackbar open={restock.open} className="fixed bottom-6 left-1/2 hidden w-[min(92vw,520px)] -translate-x-1/2 lg:block" />
 

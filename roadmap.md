@@ -1,5 +1,8 @@
 # Roadmap
 
+## Product-page AI recommendations
+- [x] Restore and verify “You may also like” using Lovable AI, live catalog validation and the existing database cache; mobile/desktop, related details and guest add-to-cart checked.
+
 ## WhatsApp Recommendations
 - [x] Secure existing campaign database helpers and add dedicated admin permission
 - [x] Build manual WhatsApp queue, product selection, confirmed sent/skip and separate customer consent
