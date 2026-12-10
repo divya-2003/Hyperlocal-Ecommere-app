@@ -189,5 +189,5 @@
 
 ## Remove Kartogo Print from Home
 - [x] Remove the Home Print Store link; confirm there is no corresponding catalog or Home-section database entry.
-- [ ] Delete the completed print-job record — awaiting confirmation to remove historical order data.
+- [x] Delete the completed print-job record after explicit confirmation.
 - [x] Verify Home no longer displays Kartogo Print.
