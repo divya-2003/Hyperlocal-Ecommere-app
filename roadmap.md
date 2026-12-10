@@ -186,3 +186,8 @@
 ## Customer bar placement updates
 - [x] Move location into the pictured brand area across customer sections; replace header cart with cash total, remove bottom cart, move partner stores beside search and hide unsupported-location product text.
 - [x] Verify mobile/desktop section switching and location picker.
+
+## Remove Kartogo Print from Home
+- [x] Remove the Home Print Store link; confirm there is no corresponding catalog or Home-section database entry.
+- [ ] Delete the completed print-job record — awaiting confirmation to remove historical order data.
+- [x] Verify Home no longer displays Kartogo Print.

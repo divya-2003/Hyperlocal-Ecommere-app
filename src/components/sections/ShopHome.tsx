@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Store, Ticket, Printer, Zap } from "lucide-react";
+import { ArrowRight, Store, Ticket, Zap } from "lucide-react";
 import { HomeMarketplace, ShopCategoryStrip } from "@/components/marketplace/HomeMarketplace";
 import { ProductCard } from "@/components/ProductCard";
 import { RecommendationRow } from "@/components/RecommendationRow";
@@ -41,7 +41,6 @@ export function ShopHome({ view }: { view?: string }) {
     {view !== "offers" && rails.map(r => <RecommendationRow key={r.title} title={r.title} items={r.items} quickBadgeFor={p => quick && isQuickProduct(p)} />)}
     <section><Heading title={view === "offers" ? "Special offers" : "More to explore"} note={view === "offers" ? "Current prices and savings from the catalogue." : undefined} /><div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">{rest.map(p => <ProductCard key={p.id} p={p} quickBadge={quick && isQuickProduct(p)} />)}</div>{!rest.length && <p className="py-8 text-sm text-muted-foreground">{view === "offers" ? "No discounted products are listed right now." : "No more products to show."}</p>}</section>
     {view !== "offers" && <section><Heading title="Nearby partner stores"><Button asChild variant="ghost" size="sm"><Link to="/categories">View all<ArrowRight className="h-4 w-4" /></Link></Button></Heading><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{markets.data?.map(m => <Link key={m.id} to="/market/$id" params={{ id: m.id }} className="flex gap-4 rounded-lg border border-border bg-card p-4"><Store className="h-9 w-9 shrink-0 rounded-lg bg-secondary p-2 text-primary" /><div className="min-w-0"><h3 className="font-semibold">{m.name}</h3><p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{m.address}</p><p className="mt-2 text-xs font-semibold text-primary">{m.acceptingOrders ? `Ready in ~${m.prepMinutes} min` : "Currently paused"}</p></div></Link>)}</div>{markets.isError && <p className="text-sm text-muted-foreground">Stores couldn't be loaded.</p>}</section>}
-    <Link to="/print" className="flex items-center gap-3 border-y border-border py-5 text-sm font-semibold"><Printer className="h-5 w-5 text-primary" />Kartogo Print Store<ArrowRight className="ml-auto h-4 w-4" /></Link>
     {count > 0 && <div className="above-bnav fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 py-3 backdrop-blur"><div className="mx-auto flex max-w-7xl items-center gap-3"><div className="min-w-0 flex-1"><p className="text-sm font-bold">{count} items · {formatINR(subtotal)}</p><p className="truncate text-xs text-muted-foreground">{subtotal >= 199 ? "Free delivery unlocked" : `${formatINR(199 - subtotal)} away from free delivery`}</p></div><Button asChild><Link to="/cart">View cart<ArrowRight className="h-4 w-4" /></Link></Button></div></div>}
   </div>;
 }
