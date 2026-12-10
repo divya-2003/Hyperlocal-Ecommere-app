@@ -3,8 +3,8 @@ import { SECTION_NAV, activeNavKey, normalizeView, sectionForPath } from "./sect
 
 describe("section bottom bars", () => {
   const expected = {
-    shop: ["Home", "Categories", "Offers", "Orders", "Cart"],
-    food: ["Discover", "Cuisines", "Offers", "Orders", "Cart"],
+    shop: ["Home", "Categories", "Offers", "Orders"],
+    food: ["Discover", "Cuisines", "Offers", "Orders"],
     health: ["Discover", "Doctors", "Lab Tests", "Bookings", "Account"],
     rides: ["Book", "Activity", "Saved Places", "Offers", "Account"],
     beauty: ["Discover", "Services", "Professionals", "Appointments", "Account"],
@@ -12,7 +12,7 @@ describe("section bottom bars", () => {
     events: ["Discover", "Categories", "Calendar", "My Bookings", "Account"],
   } as const;
   for (const [section, labels] of Object.entries(expected)) {
-    it(`${section} has its own five tabs`, () => {
+    it(`${section} has its own tabs`, () => {
       expect(SECTION_NAV[section as keyof typeof expected].map(i => i.label)).toEqual(labels);
     });
   }
@@ -34,8 +34,8 @@ describe("section bottom bars", () => {
 
   it("lights the tab for the page on screen", () => {
     expect(activeNavKey("shop", "/", { view: "offers" })).toBe("offers");
-    expect(activeNavKey("shop", "/cart")).toBe("cart");
-    expect(activeNavKey("food", "/food", { cart: "1" })).toBe("cart");
+    expect(activeNavKey("shop", "/cart")).toBeNull();
+    expect(activeNavKey("food", "/food", { cart: "1" })).toBeNull();
     expect(activeNavKey("food", "/food", { kitchen: "x" })).toBe("home");
     expect(activeNavKey("beauty", "/orders", { tab: "bookings" })).toBe("bookings");
     expect(activeNavKey("health", "/menu")).toBe("account");

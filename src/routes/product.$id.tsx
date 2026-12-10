@@ -216,7 +216,7 @@ function ProductPage() {
   const deliveryLine = !location
     ? "Set your location to see delivery time"
     : location.serviceable === false
-      ? "We don't deliver to this location yet"
+      ? ""
       : isQuickProduct(p) && locationHasQuick(location)
         ? `Delivery in ${deliveryWindow(location.etaMinutes)}`
         : "Same day delivery";

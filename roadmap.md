@@ -182,3 +182,7 @@
 - [x] Report missing data/functions and unverified signed-in/payment journeys
 
 - [ ] Verify signed-in checkout, payment settlement, confirmed service/event booking and rider dispatch — existing customer/rider phone sessions are unavailable; the temporary auth test user does not supply those sessions.
+
+## Customer bar placement updates
+- [x] Move location into the pictured brand area across customer sections; replace header cart with cash total, remove bottom cart, move partner stores beside search and hide unsupported-location product text.
+- [x] Verify mobile/desktop section switching and location picker.

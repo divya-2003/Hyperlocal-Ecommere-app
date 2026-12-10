@@ -21,21 +21,19 @@ const view = (key: string, label: string, icon: NavIcon): SectionNavItem => ({ k
 const bookings = (label: string): SectionNavItem => ({ key: "bookings", label, icon: "calendar", to: "/orders", search: { tab: "bookings" } });
 const account: SectionNavItem = { key: "account", label: "Account", icon: "user", to: "/menu" };
 
-/** Every section owns its five bottom tabs; nothing here is shared between sections. */
+/** Every section owns its bottom tabs; nothing here is shared between sections. */
 export const SECTION_NAV: Record<HomeSection, SectionNavItem[]> = {
   shop: [
     home("Home", "home"),
     { key: "categories", label: "Categories", icon: "grid", to: "/categories" },
     view("offers", "Offers", "tag"),
     { key: "bookings", label: "Orders", icon: "orders", to: "/orders" },
-    { key: "cart", label: "Cart", icon: "cart", to: "/cart" },
   ],
   food: [
     home("Discover", "compass"),
     view("cuisines", "Cuisines", "utensils"),
     view("offers", "Offers", "tag"),
     { key: "bookings", label: "Orders", icon: "orders", to: "/orders", search: { tab: "bookings" } },
-    { key: "cart", label: "Cart", icon: "cart", to: "/food", search: { cart: "1" } },
   ],
   health: [home("Discover", "compass"), view("doctors", "Doctors", "stethoscope"), view("labs", "Lab Tests", "flask"), bookings("Bookings"), account],
   rides: [home("Book", "car"), view("activity", "Activity", "activity"), view("saved", "Saved Places", "bookmark"), view("offers", "Offers", "tag"), account],
