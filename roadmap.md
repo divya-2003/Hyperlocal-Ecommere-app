@@ -191,3 +191,9 @@
 - [x] Remove the Home Print Store link; confirm there is no corresponding catalog or Home-section database entry.
 - [x] Delete the completed print-job record after explicit confirmation.
 - [x] Verify Home no longer displays Kartogo Print.
+
+## Home market access, Rides alignment and search refresh
+- [x] Open partnered markets directly from both Home store links without category content.
+- [x] Keep ride options, long places and fares aligned within mobile widths.
+- [x] Refresh section-scoped colours and add fixed-prefix sliding search suggestions with pause and reduced-motion support.
+- [x] Verify mobile/desktop navigation, search and Rides presentation.

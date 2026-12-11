@@ -217,12 +217,27 @@ body:has(nav[data-bottom-nav]) .above-bnav { bottom: calc(3.6rem + env(safe-area
   background: var(--background);
   color: var(--foreground);
 }
-.customer-experience[data-section="food"] { --secondary: oklch(0.96 0.026 75); --accent: oklch(0.78 0.13 65); }
-.customer-experience[data-section="health"] { --secondary: oklch(0.96 0.019 180); --accent: oklch(0.75 0.10 180); }
-.customer-experience[data-section="rides"] { --secondary: oklch(0.94 0.015 160); --accent: oklch(0.72 0.12 155); }
-.customer-experience[data-section="beauty"] { --secondary: oklch(0.95 0.024 0); --accent: oklch(0.76 0.09 0); }
-.customer-experience[data-section="home"] { --secondary: oklch(0.95 0.015 235); --accent: oklch(0.73 0.10 235); }
-.customer-experience[data-section="events"] { --secondary: oklch(0.95 0.019 30); --accent: oklch(0.75 0.13 30); }
+/* Contemporary section accents remain scoped away from operational portals. */
+.customer-experience[data-section="shop"] { --primary: oklch(0.49 0.20 258); --secondary: oklch(0.95 0.025 258); --accent: oklch(0.90 0.13 100); }
+.customer-experience[data-section="food"] { --primary: oklch(0.52 0.18 30); --secondary: oklch(0.96 0.035 30); --accent: oklch(0.87 0.14 88); }
+.customer-experience[data-section="health"] { --primary: oklch(0.46 0.10 185); --secondary: oklch(0.95 0.035 185); --accent: oklch(0.86 0.10 185); }
+.customer-experience[data-section="rides"] { --primary: oklch(0.43 0.12 155); --secondary: oklch(0.95 0.032 155); --accent: oklch(0.89 0.15 115); }
+.customer-experience[data-section="beauty"] { --primary: oklch(0.50 0.19 355); --secondary: oklch(0.95 0.04 355); --accent: oklch(0.87 0.10 355); }
+.customer-experience[data-section="home"] { --primary: oklch(0.47 0.12 235); --secondary: oklch(0.95 0.035 235); --accent: oklch(0.86 0.09 230); }
+.customer-experience[data-section="events"] { --primary: oklch(0.50 0.19 320); --secondary: oklch(0.95 0.04 320); --accent: oklch(0.87 0.11 320); }
+.customer-experience .section-top { border-bottom-color: color-mix(in oklab, var(--primary) 25%, var(--border)); }
+.customer-experience .section-top [data-top-location] { color: var(--primary); }
+.customer-experience :is(button, a) { transition-property: color, background-color, border-color, box-shadow; }
+.search-slide { animation: search-slide-in 450ms ease-out both; }
+@keyframes search-slide-in { from { opacity:0; transform:translateY(75%); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .search-slide { animation:none; } }
+.dark .customer-experience { --background: oklch(0.18 0.015 250); --card: oklch(0.22 0.02 250); --foreground: oklch(0.96 0.008 250); --card-foreground:var(--foreground); --muted-foreground:oklch(0.75 0.025 250); --border:oklch(0.35 0.025 250); --input:var(--border); --primary:oklch(0.77 0.12 250); --primary-foreground:oklch(0.18 0.015 250); --secondary:oklch(0.27 0.025 250); --muted:var(--secondary); --accent:oklch(0.35 0.06 250); }
+.dark .customer-experience[data-section="food"] { --primary:oklch(0.77 0.12 30); --secondary:oklch(0.27 0.035 30); }
+.dark .customer-experience[data-section="health"] { --primary:oklch(0.77 0.10 185); --secondary:oklch(0.27 0.035 185); }
+.dark .customer-experience[data-section="rides"] { --primary:oklch(0.77 0.12 155); --secondary:oklch(0.27 0.035 155); }
+.dark .customer-experience[data-section="beauty"] { --primary:oklch(0.77 0.12 355); --secondary:oklch(0.27 0.035 355); }
+.dark .customer-experience[data-section="home"] { --primary:oklch(0.77 0.10 235); --secondary:oklch(0.27 0.035 235); }
+.dark .customer-experience[data-section="events"] { --primary:oklch(0.77 0.12 320); --secondary:oklch(0.27 0.035 320); }
 .customer-experience :is(h1,h2,h3,h4,.font-display) { letter-spacing: 0; }
 .image-scrim { background: var(--image-scrim); }
 .ride-pin { display:block; width:22px; height:22px; border:4px solid var(--card); border-radius:50%; background:var(--leaf); box-shadow:0 2px 7px color-mix(in oklab, var(--foreground) 25%, transparent); }

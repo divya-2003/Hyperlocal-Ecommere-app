@@ -80,10 +80,10 @@ function PlacePicker({ label, value, onChange, allowCurrent }: { label: string; 
   };
   const local = PLACES.filter(p => !q.trim() || p.label.toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <div>
+    <div className="min-w-0">
       <Button size="natural" variant="ghost" onClick={() => setOpen(o => !o)} className="flex w-full items-center gap-3 rounded-xl border border-border bg-background p-3 text-left">
         {allowCurrent ? <span className="h-3 w-3 shrink-0 rounded-full bg-leaf" /> : <span className="h-3 w-3 shrink-0 rounded-sm bg-destructive" />}
-        <div className="min-w-0"><div className="text-[11px] font-bold uppercase text-muted-foreground">{label}</div><div className={`truncate text-sm font-semibold ${value ? "" : "text-muted-foreground"}`}>{value?.label ?? "Choose a place"}</div></div>
+        <div className="min-w-0 flex-1"><div className="text-[11px] font-bold uppercase text-muted-foreground">{label}</div><div className={`truncate text-sm font-semibold ${value ? "" : "text-muted-foreground"}`}>{value?.label ?? "Choose a place"}</div></div>
       </Button>
       {open && (
         <div className="mt-2 space-y-1 rounded-xl border border-border bg-card p-2">
@@ -91,7 +91,7 @@ function PlacePicker({ label, value, onChange, allowCurrent }: { label: string; 
           {allowCurrent && <Button size="natural" variant="ghost" onClick={locate} className="h-auto whitespace-normal flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm font-bold text-primary hover:bg-secondary">{locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}Use current location</Button>}
           {searching && <div className="flex items-center gap-2 p-2 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />Searching…</div>}
           {results.map(p => <Button size="natural" variant="ghost" key={`${p.lat},${p.lng}`} onClick={() => pick(p)} className="h-auto whitespace-normal flex w-full items-start gap-2 rounded-lg p-2 text-left text-sm hover:bg-secondary"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><span className="line-clamp-2">{p.label}</span></Button>)}
-          {local.map(p => <Button size="natural" variant="ghost" key={p.label} onClick={() => pick(p)} className="flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm hover:bg-secondary"><MapPin className="h-4 w-4 text-muted-foreground" />{p.label}</Button>)}
+          {local.map(p => <Button size="natural" variant="ghost" key={p.label} onClick={() => pick(p)} className="flex h-auto min-h-10 w-full min-w-0 items-center gap-2 whitespace-normal rounded-lg p-2 text-left text-sm hover:bg-secondary"><MapPin className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 break-words">{p.label}</span></Button>)}
         </div>
       )}
     </div>
@@ -232,30 +232,30 @@ export function RidesExperience({ embedded = false, search = {} }: { embedded?: 
   }
 
   return (
-    <div className="min-h-screen bg-background pb-28">
+    <div className="min-w-0 bg-background pb-28">
       {!embedded && <PageTop title="Rides" />}
       <div className={embedded ? "space-y-5 py-5" : "mx-auto max-w-7xl space-y-5 px-4 py-5 lg:px-8"}>
         <h1 className="text-2xl font-bold">Where are you headed?</h1>
         <RideMap pickup={pickup} drop={drop} />
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <div className="space-y-2 rounded-2xl border border-border bg-card p-3">
           <PlacePicker label="Pickup" value={pickup} onChange={setPickup} allowCurrent />
           <PlacePicker label="Drop" value={drop} onChange={setDrop} />
         </div>
-        {km != null && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Navigation className="h-4 w-4" />About {km.toFixed(1)} km</div>}
-        <div className="grid grid-cols-3 gap-2">
+        {km != null && <div className="flex items-center gap-2 text-sm text-muted-foreground lg:col-span-2 lg:row-start-2"><Navigation className="h-4 w-4" />About {km.toFixed(1)} km</div>}
+        <div className="grid min-w-0 grid-cols-3 gap-2">
           {VEHICLES.map(v => {
             const q = quote(v.id, km ?? 0);
             return (
-              <Button size="natural" variant="ghost" key={v.id} onClick={() => setVehicle(v.id)} className={`flex w-full flex-col items-start gap-3 rounded-lg border p-3 text-left ${vehicle === v.id ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
+              <Button size="natural" variant="ghost" key={v.id} onClick={() => setVehicle(v.id)} aria-pressed={vehicle === v.id} className={`flex h-full w-full min-w-0 flex-col items-start gap-2 whitespace-normal rounded-lg border p-2 text-left transition-colors sm:p-3 ${vehicle === v.id ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
                 <span className="text-3xl">{v.icon}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="font-bold">{v.label} <span className="text-xs font-normal text-muted-foreground">· {v.seats} seat{v.seats > 1 ? "s" : ""}</span></div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    {km != null && <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{q.minutes} min trip</span>}
+                  <div className="font-bold">{v.label} <span className="block text-xs font-normal text-muted-foreground">{v.seats} seat{v.seats > 1 ? "s" : ""}</span></div>
+                  <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                    {km != null && <span className="flex min-w-0 flex-wrap items-center gap-1"><Clock className="h-3 w-3 shrink-0" />{q.minutes} min trip</span>}
                   </div>
                 </div>
-                <span className="font-display text-lg font-extrabold">{km != null ? formatINR(q.fare) : `${formatINR(v.perKm)}/km`}</span>
+                <span className="max-w-full break-words font-display text-base font-extrabold sm:text-lg">{km != null ? formatINR(q.fare) : `${formatINR(v.perKm)}/km`}</span>
               </Button>
             );
           })}

@@ -8,6 +8,7 @@ import { useCatalog } from "@/lib/store";
 import { listPublicMarketsFn, type PublicMarket } from "@/lib/partners.functions";
 
 export const Route = createFileRoute("/categories")({
+  validateSearch: (search: Record<string, unknown>): { view?: string } => typeof search["view"] === "string" ? { view: search["view"] } : {},
   component: CategoriesPage,
   head: () => ({
     meta: [
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/categories")({
 
 function CategoriesPage() {
   const { products } = useCatalog();
+  const marketsOnly = Route.useSearch().view === "markets";
   const [markets, setMarkets] = useState<PublicMarket[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -52,7 +54,7 @@ function CategoriesPage() {
   return (
     <div className="min-h-screen bg-background pb-24">
       {/* Top bar */}
-      <CustomerPageTop title={"Categories & partner stores"} />
+      <CustomerPageTop title={marketsOnly ? "Partnered markets" : "Categories & partner stores"} />
       <div className="sticky top-0 z-20 border-b border-border bg-background">
         <div className="mx-auto max-w-7xl px-4 py-3 md:px-6 lg:px-8">
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring">
@@ -60,7 +62,7 @@ function CategoriesPage() {
             <input
               value={q}
               onChange={e => setQ(e.target.value)}
-              placeholder="Search categories, services or markets"
+              placeholder={marketsOnly ? "Search partnered markets" : "Search categories, services or markets"}
               className="w-full bg-transparent text-base outline-none"
             />
             {q && (
@@ -73,7 +75,7 @@ function CategoriesPage() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 py-5 md:px-6 lg:px-8">
-        <MarketplaceCategoryGroups term={term} section="shop" />
+        {!marketsOnly && <MarketplaceCategoryGroups term={term} section="shop" />}
 
         {/* Partnered markets */}
         <h2 className="flex items-center gap-2 font-display text-lg font-extrabold">
@@ -112,6 +114,7 @@ function CategoriesPage() {
           </div>
         )}
 
+        {!marketsOnly && <>
         {/* Categories */}
         <h2 className="mt-8 flex items-center gap-2 font-display text-lg font-extrabold">
           <LayoutGrid className="h-5 w-5 text-primary" /> All categories
@@ -139,6 +142,7 @@ function CategoriesPage() {
             })}
           </div>
         )}
+        </>}
       </div>
     </div>
   );
