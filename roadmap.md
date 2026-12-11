@@ -197,3 +197,6 @@
 - [x] Keep ride options, long places and fares aligned within mobile widths.
 - [x] Refresh section-scoped colours and add fixed-prefix sliding search suggestions with pause and reduced-motion support.
 - [x] Verify mobile/desktop navigation, search and Rides presentation.
+
+## Rides long-address overflow correction
+- [x] Constrain the pickup/drop grid and map; reproduced the long GPS address widening a 392px viewport to 609px, then verified Home Rides and the dedicated page at 320, 392, 430, 768 and 1280px with destination and vehicle selection, no horizontal overflow or runtime errors; 10 navigation tests passed.

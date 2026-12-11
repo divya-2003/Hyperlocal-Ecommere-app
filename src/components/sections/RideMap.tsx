@@ -25,5 +25,5 @@ export function RideMap({ pickup, drop }: { pickup: Point | null; drop: Point | 
       if (pickup && drop) m.fitBounds([[pickup.lat, pickup.lng], [drop.lat, drop.lng]], { padding: [45, 45], maxZoom: 15 }); else if (pickup || drop) { const p = pickup ?? drop; if (p) m.setView([p.lat, p.lng], 14); }
     });
   }, [pickup, drop, loaded]);
-  return <div className="relative h-72 w-full bg-secondary sm:h-96 lg:h-[440px]" aria-label="Ride pickup and destination map"><div ref={root} className="absolute inset-0 z-0" />{!loaded && <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground"><span className="flex items-center gap-2"><MapPin className="h-5 w-5" />{error ? "Map couldn't be loaded" : "Loading map…"}</span></div>}</div>;
+  return <div className="relative h-72 w-full min-w-0 max-w-full overflow-hidden bg-secondary sm:h-96 lg:h-[440px]" aria-label="Ride pickup and destination map"><div ref={root} className="absolute inset-0 z-0" />{!loaded && <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground"><span className="flex items-center gap-2"><MapPin className="h-5 w-5" />{error ? "Map couldn't be loaded" : "Loading map…"}</span></div>}</div>;
 }

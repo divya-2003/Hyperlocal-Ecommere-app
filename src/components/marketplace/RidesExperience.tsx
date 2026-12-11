@@ -80,17 +80,17 @@ function PlacePicker({ label, value, onChange, allowCurrent }: { label: string; 
   };
   const local = PLACES.filter(p => !q.trim() || p.label.toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <div className="min-w-0">
-      <Button size="natural" variant="ghost" onClick={() => setOpen(o => !o)} className="flex w-full items-center gap-3 rounded-xl border border-border bg-background p-3 text-left">
+    <div className="w-full min-w-0 max-w-full">
+      <Button size="natural" variant="ghost" onClick={() => setOpen(o => !o)} className="grid w-full min-w-0 max-w-full grid-cols-[auto_minmax(0,1fr)] items-center justify-start gap-3 rounded-xl border border-border bg-background p-3 text-left">
         {allowCurrent ? <span className="h-3 w-3 shrink-0 rounded-full bg-leaf" /> : <span className="h-3 w-3 shrink-0 rounded-sm bg-destructive" />}
         <div className="min-w-0 flex-1"><div className="text-[11px] font-bold uppercase text-muted-foreground">{label}</div><div className={`truncate text-sm font-semibold ${value ? "" : "text-muted-foreground"}`}>{value?.label ?? "Choose a place"}</div></div>
       </Button>
       {open && (
-        <div className="mt-2 space-y-1 rounded-xl border border-border bg-card p-2">
-          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={`Search ${label.toLowerCase()} address`} aria-label={`Search ${label} address`} className="mb-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" />
+        <div className="mt-2 min-w-0 space-y-1 rounded-xl border border-border bg-card p-2">
+          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={`Search ${label.toLowerCase()} address`} aria-label={`Search ${label} address`} className="mb-1 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" />
           {allowCurrent && <Button size="natural" variant="ghost" onClick={locate} className="h-auto whitespace-normal flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm font-bold text-primary hover:bg-secondary">{locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}Use current location</Button>}
           {searching && <div className="flex items-center gap-2 p-2 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />Searching…</div>}
-          {results.map(p => <Button size="natural" variant="ghost" key={`${p.lat},${p.lng}`} onClick={() => pick(p)} className="h-auto whitespace-normal flex w-full items-start gap-2 rounded-lg p-2 text-left text-sm hover:bg-secondary"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><span className="line-clamp-2">{p.label}</span></Button>)}
+          {results.map(p => <Button size="natural" variant="ghost" key={`${p.lat},${p.lng}`} onClick={() => pick(p)} className="grid h-auto w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 whitespace-normal rounded-lg p-2 text-left text-sm hover:bg-secondary"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 break-words line-clamp-2">{p.label}</span></Button>)}
           {local.map(p => <Button size="natural" variant="ghost" key={p.label} onClick={() => pick(p)} className="flex h-auto min-h-10 w-full min-w-0 items-center gap-2 whitespace-normal rounded-lg p-2 text-left text-sm hover:bg-secondary"><MapPin className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 break-words">{p.label}</span></Button>)}
         </div>
       )}
@@ -232,13 +232,13 @@ export function RidesExperience({ embedded = false, search = {} }: { embedded?: 
   }
 
   return (
-    <div className="min-w-0 bg-background pb-28">
+    <div className="w-full min-w-0 max-w-full bg-background pb-28">
       {!embedded && <PageTop title="Rides" />}
-      <div className={embedded ? "space-y-5 py-5" : "mx-auto max-w-7xl space-y-5 px-4 py-5 lg:px-8"}>
+      <div className={embedded ? "w-full min-w-0 space-y-5 py-5" : "mx-auto w-full min-w-0 max-w-7xl space-y-5 px-4 py-5 lg:px-8"}>
         <h1 className="text-2xl font-bold">Where are you headed?</h1>
         <RideMap pickup={pickup} drop={drop} />
-        <div className="grid min-w-0 gap-5 lg:grid-cols-2">
-        <div className="space-y-2 rounded-2xl border border-border bg-card p-3">
+        <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="min-w-0 space-y-2 rounded-2xl border border-border bg-card p-3">
           <PlacePicker label="Pickup" value={pickup} onChange={setPickup} allowCurrent />
           <PlacePicker label="Drop" value={drop} onChange={setDrop} />
         </div>
