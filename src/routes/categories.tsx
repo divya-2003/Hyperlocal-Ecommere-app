@@ -24,7 +24,8 @@ export const Route = createFileRoute("/categories")({
 
 function CategoriesPage() {
   const { products } = useCatalog();
-  const marketsOnly = Route.useSearch().view === "markets";
+  // Partner stores opens this same page with the markets listed first.
+  const marketsFirst = Route.useSearch().view === "markets";
   const [markets, setMarkets] = useState<PublicMarket[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -51,32 +52,8 @@ function CategoriesPage() {
 
   const countFor = (slug: string) => products.filter(p => p.category === slug).length;
 
-  return (
-    <div className="min-h-screen bg-background pb-24">
-      {/* Top bar */}
-      <CustomerPageTop title={marketsOnly ? "Partnered markets" : "Categories & partner stores"} />
-      <div className="sticky top-0 z-20 border-b border-border bg-background">
-        <div className="mx-auto max-w-7xl px-4 py-3 md:px-6 lg:px-8">
-          <div className="mt-3 flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <input
-              value={q}
-              onChange={e => setQ(e.target.value)}
-              placeholder={marketsOnly ? "Search partnered markets" : "Search categories, services or markets"}
-              className="w-full bg-transparent text-base outline-none"
-            />
-            {q && (
-              <button aria-label="Clear" onClick={() => setQ("")} className="grid h-6 w-6 shrink-0 place-items-center rounded-full hover:bg-secondary">
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-7xl px-4 py-5 md:px-6 lg:px-8">
-        {!marketsOnly && <MarketplaceCategoryGroups term={term} section="shop" />}
-
+  const marketsBlock = (
+    <section data-markets-block="">
         {/* Partnered markets */}
         <h2 className="flex items-center gap-2 font-display text-lg font-extrabold">
           <Store className="h-5 w-5 text-primary" /> Partnered markets
@@ -113,8 +90,37 @@ function CategoriesPage() {
             ))}
           </div>
         )}
+    </section>
+  );
 
-        {!marketsOnly && <>
+  return (
+    <div className="min-h-screen bg-background pb-24">
+      {/* Top bar */}
+      <CustomerPageTop title="Categories & partner stores" />
+      <div className="sticky top-0 z-20 border-b border-border bg-background">
+        <div className="mx-auto max-w-7xl px-4 py-3 md:px-6 lg:px-8">
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-input bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <input
+              value={q}
+              onChange={e => setQ(e.target.value)}
+              placeholder="Search categories, services or markets"
+              className="w-full bg-transparent text-base outline-none"
+            />
+            {q && (
+              <button aria-label="Clear" onClick={() => setQ("")} className="grid h-6 w-6 shrink-0 place-items-center rounded-full hover:bg-secondary">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 py-5 md:px-6 lg:px-8">
+        {marketsFirst && marketsBlock}
+        <div className={marketsFirst ? "mt-8" : ""}><MarketplaceCategoryGroups term={term} section="shop" /></div>
+        {!marketsFirst && marketsBlock}
+
         {/* Categories */}
         <h2 className="mt-8 flex items-center gap-2 font-display text-lg font-extrabold">
           <LayoutGrid className="h-5 w-5 text-primary" /> All categories
@@ -142,7 +148,6 @@ function CategoriesPage() {
             })}
           </div>
         )}
-        </>}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { withSingleDefault } from "@/lib/address-form";
 import { toast } from "sonner";
 import { PRODUCTS, DELIVERY_BOYS, type Product } from "./data";
 import { requestOtpFn, verifyOtpFn, adminLoginFn } from "./auth.functions";
@@ -1158,6 +1159,15 @@ export type SavedLocation = {
   baseQuery?: string;
   /** Friendly profile name: Home, Work, Friends or anything the customer types. */
   label?: string;
+  /** Who receives the delivery and the typed address parts, from "Add new address". */
+  fullName?: string;
+  phone?: string;
+  pincode?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  /** The customer's default address; only one saved address carries it. */
+  isDefault?: boolean;
 };
 
 /** Ready-made address profile names, plus a free-text option. */
@@ -1376,6 +1386,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         apartment: (loc.apartment?.trim() || prior?.apartment) || undefined,
         landmark: (loc.landmark?.trim() || prior?.landmark) || undefined,
         label: (loc.label?.trim() || prior?.label) || undefined,
+        isDefault: (loc.isDefault ?? prior?.isDefault) || undefined,
       };
       const stored: SavedLocation = {
         ...merged,
@@ -1398,8 +1409,9 @@ export function LocationProvider({ children }: { children: ReactNode }) {
               (a.baseQuery ?? inferBaseQuery(a)).toLowerCase() !== baseQuery.toLowerCase(),
           ),
         ].slice(0, 8);
-        write("qk_addresses", next);
-        return next;
+        const final = stored.isDefault ? withSingleDefault(next, stored.query) : next;
+        write("qk_addresses", final);
+        return final;
       });
     },
     removeSavedAddress: (query) => {

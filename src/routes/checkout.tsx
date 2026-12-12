@@ -108,6 +108,11 @@ function CheckoutPage() {
   }, [slots, speed, slotId]);
 
 
+  // Local-store items follow the day chosen under Delivery speed / Delivery time,
+  // so "Your order" never shows a different day; it can still be moved later.
+  const deliveryDay = slotDate ?? (speed === "next_day" ? ymd(new Date(Date.now() + 86400000)) : ymd(new Date()));
+  useEffect(() => { setStoreDate(deliveryDay); }, [deliveryDay]);
+
   const userName = user?.name?.trim() || "Customer";
   // The address the customer picked in "Select your location" is always the
   // default delivery address here — never an older saved one.
@@ -121,7 +126,7 @@ function CheckoutPage() {
           label: location.area,
           chip: savedAddresses.find(a => a.query.toLowerCase() === location.query.toLowerCase())?.label ?? location.label ?? null,
           zone: addressZone(location) as "quick" | "standard" | null,
-          name: userName,
+          name: location.fullName?.trim() || userName,
           address: location.query || location.area,
           removableId: location.query,
         }]
@@ -161,7 +166,7 @@ function CheckoutPage() {
         label: addr.area,
         chip: addr.label ?? null,
         zone: addressZone(addr) as "quick" | "standard" | null,
-        name: userName,
+        name: addr.fullName?.trim() || userName,
         address: addr.query || addr.area,
         removableId: addr.query,
       }));
@@ -353,8 +358,8 @@ function CheckoutPage() {
     // before placing. Saved-area addresses may be missing them — prompt to edit.
     if (selected.kind === "location") {
       const saved = savedAddresses.find(a => a.query.toLowerCase() === selected.removableId.toLowerCase());
-      if (!saved?.doorNumber?.trim() || !saved?.apartment?.trim() || !saved?.landmark?.trim()) {
-        toast.error("Please add your door number, apartment name and landmark");
+      if (!saved?.doorNumber?.trim() || !saved?.landmark?.trim()) {
+        toast.error("Please add your flat / house number and landmark");
         setShowPicker(true);
         startEditLocation(selected.removableId);
         return;
@@ -428,8 +433,8 @@ function CheckoutPage() {
       <Header />
       <div className="mx-auto max-w-5xl px-4 py-8 md:px-6">
         <h1 className="mb-6 font-display text-3xl font-bold">Checkout</h1>
-        <div className="grid gap-6 md:grid-cols-[1fr_340px]">
-          <div className="space-y-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-6">
             <section className="rounded-2xl border border-border bg-card p-5">
               {(() => {
                 const selectedAddress = addressOptions.find(a => a.id === selectedId);
@@ -449,7 +454,7 @@ function CheckoutPage() {
 
                     {/* Collapsed: selected address only */}
                     {selectedAddress && (
-                      <div className="flex items-center gap-3 rounded-xl border border-primary bg-primary/5 p-3">
+                      <div className="flex min-w-0 items-center gap-3 rounded-xl border border-primary bg-primary/5 p-3">
                         <AddressSummary label={selectedAddress.chip} area={selectedAddress.label} address={selectedAddress.address} zone={selectedAddress.zone} />
                         <Check className="h-4 w-4 shrink-0 text-primary" />
                       </div>
@@ -486,7 +491,7 @@ function CheckoutPage() {
                       type="button"
                       disabled={disabled}
                       onClick={() => { setSpeed(o.v); setSlotId(null); setSlotDate(null); }}
-                      className={`rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${on ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}
+                      className={`min-w-0 break-words rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${on ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}
                     >
                       <div className="text-sm font-bold">{o.t}</div>
                       <div className="text-xs text-muted-foreground">{o.d}</div>
@@ -685,13 +690,13 @@ function CheckoutPage() {
             </section>
           </div>
 
-          <aside className="h-fit rounded-2xl border border-border bg-card p-5">
+          <aside className="h-fit min-w-0 rounded-2xl border border-border bg-card p-5">
             <div className="font-display text-lg font-bold">Your order</div>
             <ul className="my-4 space-y-2 text-sm">
               {items.map(i => {
                 const p = products.find(p => p.id === i.productId);
                 if (!p) return null;
-                return <li key={i.productId} className="flex justify-between"><span>{p.emoji} {p.name} × {i.qty}</span><span className="font-semibold">{formatINR(p.price * i.qty)}</span></li>;
+                return <li key={i.productId} className="flex justify-between gap-2"><span className="min-w-0 break-words">{p.emoji} {p.name} × {i.qty}</span><span className="shrink-0 font-semibold">{formatINR(p.price * i.qty)}</span></li>;
               })}
             </ul>
             {storeLines.length > 0 && (
@@ -704,10 +709,10 @@ function CheckoutPage() {
                 </ul>
                 <label className="flex items-center justify-between gap-2 pt-1">
                   <span className="text-muted-foreground">Delivery day</span>
-                  <select value={storeDate} onChange={e => setStoreDate(e.target.value)} className="rounded-lg border border-input bg-background px-2 py-1.5 text-sm font-semibold">
-                    {Array.from({ length: 7 }).map((_, d) => {
-                      const day = new Date(Date.now() + (d + 1) * 86400000);
-                      return <option key={d} value={ymd(day)}>{d === 0 ? "Tomorrow" : day.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</option>;
+                  <select aria-label="Delivery day" value={storeDate} onChange={e => setStoreDate(e.target.value)} className="rounded-lg border border-input bg-background px-2 py-1.5 text-sm font-semibold">
+                    {Array.from({ length: 8 }).map((_, d) => {
+                      const day = new Date(Date.now() + d * 86400000);
+                      return <option key={d} value={ymd(day)}>{d === 0 ? "Today" : d === 1 ? "Tomorrow" : day.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</option>;
                     })}
                   </select>
                 </label>

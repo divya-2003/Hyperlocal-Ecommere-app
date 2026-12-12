@@ -5,12 +5,13 @@ import { MapPin } from "lucide-react";
  * show addresses the same way: label chip, area, Quick / Standard badge and
  * the full address underneath.
  */
-export function AddressSummary({ label, area, address, zone }: {
+export function AddressSummary({ label, area, address, zone, isDefault }: {
   label?: string | null;
   area: string;
   address: string;
   /** "quick" / "standard" badge; omit when the area isn't known. */
   zone?: "quick" | "standard" | null;
+  isDefault?: boolean | undefined;
 }) {
   return (
     <span className="flex min-w-0 flex-1 items-start gap-3 text-left">
@@ -19,6 +20,9 @@ export function AddressSummary({ label, area, address, zone }: {
         <span className="flex flex-wrap items-center gap-1.5">
           {label && (
             <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">{label}</span>
+          )}
+          {isDefault && (
+            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">Default</span>
           )}
           <span className="truncate text-sm font-semibold">{area}</span>
           {zone && (

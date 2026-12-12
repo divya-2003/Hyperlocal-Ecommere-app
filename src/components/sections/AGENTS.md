@@ -1,5 +1,5 @@
 # Customer section presentation
 
-- Home partner-store links select the markets view on the existing categories route, keeping category browsing separate without duplicating store discovery.
-- Shared search prompts rotate live Shop catalog names inside a fixed-width search link with a separate pause control and reduced-motion support, preventing layout shifts or automatic query changes.
+- Home partner-store links open the existing categories route with markets listed first and every category still below, so store discovery is never duplicated on a separate page.
+- Shared search prompts type live Shop catalog names inside double quotes after a fixed "Search for" prefix, with no play/pause control (owner's choice); reduced-motion visitors get one static suggestion.
 - Ride booking uses zero-minimum grid tracks and shrinkable address containers; long GPS labels must never widen the page, and Leaflet layers stay clipped to the map.

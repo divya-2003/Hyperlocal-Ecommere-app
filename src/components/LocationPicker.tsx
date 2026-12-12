@@ -8,6 +8,9 @@ import { createUnserviceableRequestFn } from "@/lib/unserviceable.functions";
 import { deliveryWindow } from "@/lib/serviceability";
 import { AddressSummary } from "@/components/AddressSummary";
 import { useLocation, buildLocationQuery, useAuth, ADDRESS_LABELS, addressZone, type SavedLocation } from "@/lib/store";
+import { addressBaseQuery, defaultFirst, newAddressSchema, type NewAddress, type NewAddressField } from "@/lib/address-form";
+
+const EMPTY_ADDRESS: NewAddress = { fullName: "", phone: "", flat: "", area: "", landmark: "", pincode: "", city: "", state: "", country: "India" };
 
 export type LocationPickerVariant = "chip" | "button";
 
@@ -99,8 +102,86 @@ function LocationPickerClient({
   const [label, setLabel] = useState<string>("Home");
   const [customLabel, setCustomLabel] = useState(false);
 
+  // "Add new address" page: the full typed address plus the default switch.
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState<NewAddress>(EMPTY_ADDRESS);
+  const [formErrors, setFormErrors] = useState<Partial<Record<NewAddressField, string>>>({});
+  const [makeDefault, setMakeDefault] = useState(false);
+
+  const startAdding = () => {
+    setDenied(null);
+    setRequested(false);
+    setFormErrors({});
+    setMakeDefault(savedAddresses.length === 0);
+    setForm({
+      ...EMPTY_ADDRESS,
+      fullName: user?.name?.trim() ?? "",
+      phone: (user?.phone ?? "").replace(/\D/g, "").slice(-10),
+      area: query.trim().slice(0, 80),
+    });
+    setAdding(true);
+  };
+
+  const setField = (key: NewAddressField, value: string) => {
+    setForm(f => ({ ...f, [key]: value }));
+    setFormErrors(e => ({ ...e, [key]: undefined }));
+    setDenied(null);
+  };
+
+  const saveNewAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = newAddressSchema.safeParse(form);
+    if (!parsed.success) {
+      const errors: Partial<Record<NewAddressField, string>> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as NewAddressField | undefined;
+        if (key && !errors[key]) errors[key] = issue.message;
+      }
+      setFormErrors(errors);
+      toast.error("Please check the highlighted details");
+      return;
+    }
+    const a = parsed.data;
+    const base = addressBaseQuery(a);
+    setLoading(true);
+    setDenied(null);
+    setRequested(false);
+    try {
+      const result = await check({ data: { location: base } });
+      if (!result.serviceable) {
+        setDenied({ reason: result.reason, pincode: result.pincode ?? a.pincode, area: base });
+        return;
+      }
+      const area = result.area ?? a.area;
+      setLocation({
+        query: `${a.flat}, ${base}, Near ${a.landmark}`,
+        area,
+        serviceable: true,
+        etaMinutes: result.etaMinutes ?? undefined,
+        quick: result.quick,
+        doorNumber: a.flat,
+        landmark: a.landmark,
+        baseQuery: base,
+        fullName: a.fullName,
+        phone: a.phone,
+        pincode: a.pincode,
+        city: a.city,
+        state: a.state,
+        country: a.country,
+        isDefault: makeDefault,
+      });
+      toast.success(makeDefault ? `Saved as your default address · ${area}` : `Delivering to ${area}`);
+      setOpen(false);
+    } catch {
+      toast.error("Couldn't check your address. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (open) {
+      setAdding(false);
       setQuery("");
       setDenied(null);
       setPending(null);
@@ -306,6 +387,45 @@ function LocationPickerClient({
     setOpen(false);
   };
 
+  const deniedCard = denied && (
+                <div className="space-y-2 rounded-xl border border-border bg-card p-3 text-sm text-foreground">
+                  <div className="flex items-start gap-2">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span>{denied.reason}</span>
+                  </div>
+                  {requested ? (
+                    <div className="flex items-center justify-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs font-bold text-foreground">
+                      <Check className="h-3.5 w-3.5" /> Location requested
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void requestArea()}
+                      disabled={requesting}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+                    >
+                      {requesting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                      Request Kartogo to your area
+                    </button>
+                  )}
+                </div>
+  );
+
+  const field = (key: NewAddressField, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <div className="min-w-0">
+      <label htmlFor={`addr-${key}`} className="mb-1 block text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</label>
+      <input
+        id={`addr-${key}`}
+        value={form[key]}
+        onChange={(e) => setField(key, e.target.value)}
+        aria-invalid={!!formErrors[key]}
+        className={`w-full min-w-0 rounded-xl border bg-background px-3 py-3 text-base outline-none focus:ring-2 focus:ring-ring ${formErrors[key] ? "border-destructive" : "border-input"}`}
+        {...extra}
+      />
+      {formErrors[key] && <p className="mt-1 text-xs font-semibold text-destructive">{formErrors[key]}</p>}
+    </div>
+  );
+
   return (
     <>
       {variant === "button" ? (
@@ -336,12 +456,16 @@ function LocationPickerClient({
           <div className="flex items-center justify-between border-b border-border px-4 py-4">
             <div>
               <h2 className="font-display text-lg font-bold">
-                {pending
+                {adding
+                  ? "Add new address"
+                  : pending
                   ? (editingQuery ? "Edit exact address" : "Add your exact location")
                   : "Select your location"}
               </h2>
               <p className="text-xs text-muted-foreground">
-                {pending
+                {adding
+                  ? "Tell us exactly where to deliver."
+                  : pending
                   ? (addressZone({ serviceable: true, etaMinutes: pending.etaMinutes, quick: pending.quick, query: pending.query, area: pending.area }) === "quick"
                     ? `${pending.area} · delivery in ${deliveryWindow(pending.etaMinutes)}`
                     : `${pending.area} · Standard delivery`)
@@ -350,7 +474,10 @@ function LocationPickerClient({
             </div>
             <button
               onClick={() => {
-                if (pending) {
+                if (adding) {
+                  setAdding(false);
+                  setDenied(null);
+                } else if (pending) {
                   setPending(null);
                   setEditingQuery(null);
                 } else {
@@ -364,7 +491,56 @@ function LocationPickerClient({
             </button>
           </div>
 
-          {pending ? (
+          {adding ? (
+            <div className="mx-auto w-full max-w-lg flex-1 overflow-y-auto px-4 py-5">
+              <form onSubmit={saveNewAddress} noValidate className="space-y-3" data-new-address-form="">
+                {field("fullName", "Full name", { autoComplete: "name", maxLength: 80, placeholder: "e.g. Divya Sai" })}
+                {field("phone", "Mobile number", { autoComplete: "tel-national", inputMode: "numeric", maxLength: 10, placeholder: "10-digit mobile number" })}
+                {field("flat", "Flat / House no. / Apartment", { autoComplete: "address-line1", maxLength: 80, placeholder: "e.g. Flat 201, Sai Residency" })}
+                {field("area", "Area / Street", { autoComplete: "address-line2", maxLength: 80, placeholder: "e.g. Kurnool Road" })}
+                {field("landmark", "Landmark", { maxLength: 80, placeholder: "e.g. Opposite SBI ATM" })}
+                <div className="grid grid-cols-2 gap-3">
+                  {field("pincode", "Pin code", { autoComplete: "postal-code", inputMode: "numeric", maxLength: 6, placeholder: "6 digits" })}
+                  {field("city", "Town / City", { autoComplete: "address-level2", maxLength: 50, placeholder: "e.g. Ongole" })}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {field("state", "State", { autoComplete: "address-level1", maxLength: 50, placeholder: "e.g. Andhra Pradesh" })}
+                  {field("country", "Country", { autoComplete: "country-name", maxLength: 50 })}
+                </div>
+
+                <button
+                  type="button"
+                  aria-pressed={makeDefault}
+                  onClick={() => setMakeDefault(v => !v)}
+                  className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left text-sm font-semibold transition ${makeDefault ? "border-primary bg-primary/10 text-primary" : "border-input hover:bg-secondary"}`}
+                >
+                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${makeDefault ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}>
+                    {makeDefault && <Check className="h-3.5 w-3.5" />}
+                  </span>
+                  Make this my default address
+                </button>
+
+                {deniedCard}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setAdding(false); setDenied(null); }}
+                    className="rounded-xl border border-border py-3 font-bold hover:bg-secondary"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    disabled={loading}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-primary py-3 font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+                  >
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                    {loading ? "Checking..." : "Save address"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          ) : pending ? (
             /* Step 2: exact address details */
             <div className="mx-auto w-full max-w-lg flex-1 overflow-y-auto px-4 py-5">
               <div className="flex items-start gap-2 rounded-xl border border-leaf/30 bg-leaf/10 p-3 text-sm">
@@ -476,31 +652,11 @@ function LocationPickerClient({
                 )}
               </div>
 
-              {denied ? (
-                <div className="space-y-2 rounded-xl border border-border bg-card p-3 text-sm text-foreground">
-                  <div className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span>{denied.reason}</span>
-                  </div>
-                  {requested ? (
-                    <div className="flex items-center justify-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs font-bold text-foreground">
-                      <Check className="h-3.5 w-3.5" /> Location requested
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => void requestArea()}
-                      disabled={requesting}
-                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-                    >
-                      {requesting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                      Request Kartogo to your area
-                    </button>
-                  )}
-                </div>
-              ) : (
+              {denied ? deniedCard : (
                 <div className="flex flex-wrap items-center gap-2">
                   <button
+                    type="button"
+                    onClick={startAdding}
                     disabled={loading}
                     className="flex min-w-[10rem] flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-3 font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                   >
@@ -526,7 +682,7 @@ function LocationPickerClient({
                   <Clock className="h-3.5 w-3.5" /> Saved addresses
                 </h3>
                 <ul className="mt-3 space-y-2">
-                  {savedAddresses.map((addr) => {
+                  {defaultFirst(savedAddresses).map((addr) => {
                     const active = location?.query.toLowerCase() === addr.query.toLowerCase();
                     return (
                       <li
@@ -537,7 +693,7 @@ function LocationPickerClient({
                           onClick={() => selectSaved(addr)}
                           className="flex min-w-0 flex-1 items-start gap-3 text-left"
                         >
-                          <AddressSummary label={addr.label} area={addr.area} address={addr.query} zone={addressZone(addr)} />
+                          <AddressSummary label={addr.label} area={addr.area} address={addr.query} zone={addressZone(addr)} isDefault={addr.isDefault} />
                         </button>
                         <div className="flex items-center gap-1">
                           {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
