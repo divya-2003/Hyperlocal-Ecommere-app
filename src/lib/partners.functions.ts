@@ -47,8 +47,7 @@ const rowToMarket = (r: Row): PartnerMarket => ({
 });
 
 async function requireAdmin(token: string) {
-  const { verifyAdminToken } = await import("./auth-tokens.server");
-  if (!verifyAdminToken(token)) throw new Error("Admin authorization required");
+  await (await import("./admin-session.server")).requireActiveAdmin(token);
 }
 
 export const listPartnerMarketsFn = createServerFn({ method: "POST" })
@@ -180,6 +179,10 @@ export const listMarketProductIdsFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data }): Promise<string[]> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Only stores that are open to customers reveal what they stock.
+    const { data: market } = await supabaseAdmin
+      .from("partner_markets").select("id").eq("id", data.id).eq("is_active", true).maybeSingle();
+    if (!market) return [];
     const { data: rows, error } = await supabaseAdmin
       .from("inventory_items")
       .select("product_id")

@@ -8,8 +8,7 @@ const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 const KINDS = ["low_stock", "out_of_stock", "critical", "supplier_reminder", "replenish_request"] as const;
 
 async function requireAdmin(token: string) {
-  const { verifyAdminToken } = await import("./auth-tokens.server");
-  if (!token || !verifyAdminToken(token)) throw new Error("Admin authorization required");
+  await (await import("./admin-session.server")).requireActiveAdmin(token);
 }
 
 export const listNotificationSettingsFn = createServerFn({ method: "POST" })

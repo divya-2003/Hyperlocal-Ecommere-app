@@ -36,8 +36,7 @@ const empty: CommandCenter = {
 export const adminCommandCenterFn = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ token: z.string().min(1).max(800) }).parse(input))
   .handler(async ({ data }): Promise<CommandCenter> => {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifyAdminToken(data.token)) return empty;
+    if (!(await (await import("./admin-session.server")).isActiveAdmin(data.token))) return empty;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const startOfDay = new Date();

@@ -38,8 +38,9 @@ const num = (v: unknown) => {
 type Actor = { kind: "admin" | "supplier"; id: string; categories: string[] | null };
 
 async function authorize(adminToken: string, supplierToken: string): Promise<Actor> {
-  const { verifyAdminToken, verifySupplierToken } = await import("./auth-tokens.server");
-  if (adminToken && verifyAdminToken(adminToken)) return { kind: "admin", id: "admin", categories: null };
+  const { verifySupplierToken } = await import("./auth-tokens.server");
+  const { isActiveAdmin } = await import("./admin-session.server");
+  if (adminToken && (await isActiveAdmin(adminToken))) return { kind: "admin", id: "admin", categories: null };
   if (supplierToken) {
     const s = verifySupplierToken(supplierToken);
     if (s) {
@@ -61,6 +62,21 @@ async function productCategories(): Promise<Record<string, string>> {
   const { data } = await supabaseAdmin.from("catalog_items").select("id, category");
   for (const r of data ?? []) map[r.id as string] = r.category as string;
   return map;
+}
+
+/** Which products the caller may see: everything for admins, own categories for suppliers. */
+async function productScope(actor: Actor): Promise<(productId: string) => boolean> {
+  if (actor.kind === "admin") return () => true;
+  const cats = await productCategories();
+  const mine = new Set(actor.categories ?? []);
+  return (productId) => mine.has(cats[productId] ?? "");
+}
+
+type ScopedLine = { productId: string; qty: number; price: number };
+/** An order's lines inside the caller's scope, and their value. */
+function scopedLines(items: unknown, inScope: (productId: string) => boolean) {
+  const lines = ((items ?? []) as ScopedLine[]).filter((li) => li && inScope(String(li.productId)));
+  return { lines, value: lines.reduce((sum, li) => sum + Number(li.qty || 0) * Number(li.price || 0), 0) };
 }
 
 async function assertCanTouch(actor: Actor, productId: string) {
@@ -256,27 +272,36 @@ export const inventoryDashboardFn = createServerFn({ method: "POST" })
     supplierToken: str(d?.supplierToken, 500),
   }))
   .handler(async ({ data }) => {
-    await authorize(data.adminToken, data.supplierToken);
+    const actor = await authorize(data.adminToken, data.supplierToken);
+    const inScope = await productScope(actor);
+    const supplier = actor.kind === "supplier";
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
 
     const [{ data: items }, { data: costs }, { data: orders }, { data: pos }, { data: alerts }] = await Promise.all([
       supabaseAdmin.from("inventory_items").select("product_id, current_stock, reserved_stock, available_stock, reorder_level, selling_price"),
       supabaseAdmin.from("product_costs").select("product_id, cost_price"),
-      supabaseAdmin.from("app_orders").select("id, total, status, created_at").gte("created_at", dayStart.toISOString()),
+      supabaseAdmin.from("app_orders").select("id, total, status, created_at, items").gte("created_at", dayStart.toISOString()),
       supabaseAdmin.from("purchase_orders").select("id, status"),
-      supabaseAdmin.from("inventory_alerts").select("id, status").eq("status", "open"),
+      supabaseAdmin.from("inventory_alerts").select("id, status, product_id").eq("status", "open"),
     ]);
+    // Suppliers get figures for their own categories only.
+    const ownedPos = supplier ? await supplierOwnedPurchaseOrders(actor, (pos ?? []).map((p) => p.id as string)) : null;
+    const scopedPos = (pos ?? []).filter((p) => !ownedPos || ownedPos.has(p.id as string));
+    const scopedAlerts = (alerts ?? []).filter((a) => inScope(a.product_id as string));
 
     const costMap = new Map((costs ?? []).map((c) => [c.product_id as string, Number(c.cost_price)]));
-    const rows = items ?? [];
+    const rows = (items ?? []).filter((r) => inScope(r.product_id as string));
     const products = new Set(rows.map((r) => r.product_id as string));
     const lowStock = rows.filter((r) => Number(r.current_stock) > 0 && Number(r.current_stock) <= Number(r.reorder_level)).length;
     const outOfStock = rows.filter((r) => Number(r.available_stock) <= 0).length;
     const inventoryValue = rows.reduce(
       (s, r) => s + Number(r.current_stock) * (costMap.get(r.product_id as string) || Number(r.selling_price) || 0), 0);
     const reserved = rows.reduce((s, r) => s + Number(r.reserved_stock), 0);
-    const todaysOrders = (orders ?? []).filter((o) => o.status !== "cancelled");
+    const todaysOrders = (orders ?? [])
+      .filter((o) => o.status !== "cancelled")
+      .map((o) => (supplier ? { total: scopedLines(o.items, inScope).value, own: scopedLines(o.items, inScope).lines.length } : { total: Number(o.total || 0), own: 1 }))
+      .filter((o) => o.own > 0);
 
     return {
       totalProducts: products.size,
@@ -288,8 +313,8 @@ export const inventoryDashboardFn = createServerFn({ method: "POST" })
       todaysSales: todaysOrders.reduce((s, o) => s + Number(o.total || 0), 0),
       inventoryValue: Math.round(inventoryValue),
       reservedStock: reserved,
-      pendingPurchaseOrders: (pos ?? []).filter((p) => p.status === "draft" || p.status === "pending_approval").length,
-      openAlerts: (alerts ?? []).length,
+      pendingPurchaseOrders: scopedPos.filter((p) => p.status === "draft" || p.status === "pending_approval").length,
+      openAlerts: scopedAlerts.length,
     };
   });
 
@@ -298,12 +323,14 @@ export const listInventoryAlertsFn = createServerFn({ method: "POST" })
     adminToken: str(d?.adminToken, 500), supplierToken: str(d?.supplierToken, 500),
   }))
   .handler(async ({ data }) => {
-    await authorize(data.adminToken, data.supplierToken);
+    const actor = await authorize(data.adminToken, data.supplierToken);
+    const inScope = await productScope(actor);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows } = await supabaseAdmin
       .from("inventory_alerts").select("*").eq("status", "open")
-      .order("created_at", { ascending: false }).limit(200);
-    return { alerts: rows ?? [] };
+      .order("created_at", { ascending: false }).limit(actor.kind === "supplier" ? 1000 : 200);
+    // Suppliers only see alerts for products in their own categories.
+    return { alerts: (rows ?? []).filter((r) => inScope(r.product_id as string)).slice(0, 200) };
   });
 
 export const listInventoryTransactionsFn = createServerFn({ method: "POST" })
@@ -466,8 +493,25 @@ export const markInventoryNotificationsReadFn = createServerFn({ method: "POST" 
   .handler(async ({ data }) => {
     const actor = await authorize(data.adminToken, data.supplierToken);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("inventory_notifications").update({ read: true })
-      .eq("audience", actor.kind === "admin" ? "admin" : "supplier").eq("read", false);
+    if (actor.kind === "admin") {
+      await supabaseAdmin.from("inventory_notifications").update({ read: true })
+        .eq("audience", "admin").eq("read", false);
+      return { ok: true };
+    }
+    // A supplier only clears notices about their own products or purchase orders.
+    const { data: rows } = await supabaseAdmin.from("inventory_notifications")
+      .select("id, product_id, purchase_order_id")
+      .eq("audience", "supplier").eq("read", false)
+      .order("created_at", { ascending: false }).limit(500);
+    const inScope = await productScope(actor);
+    const poIds = [...new Set((rows ?? []).map((r) => r.purchase_order_id as string | null).filter((v): v is string => !!v))];
+    const ownedPos = await supplierOwnedPurchaseOrders(actor, poIds);
+    const ids = (rows ?? []).filter((r) => {
+      if (r.purchase_order_id) return ownedPos.has(r.purchase_order_id as string);
+      if (r.product_id) return inScope(r.product_id as string);
+      return false;
+    }).map((r) => r.id as string);
+    if (ids.length) await supabaseAdmin.from("inventory_notifications").update({ read: true }).in("id", ids);
     return { ok: true };
   });
 
@@ -480,15 +524,20 @@ export const inventoryAnalyticsFn = createServerFn({ method: "POST" })
     days: Math.min(730, Math.max(7, Math.floor(Number(d?.days) || 90))),
   }))
   .handler(async ({ data }) => {
-    await authorize(data.adminToken, data.supplierToken);
+    const actor = await authorize(data.adminToken, data.supplierToken);
+    const inScope = await productScope(actor);
+    const supplier = actor.kind === "supplier";
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const since = new Date(Date.now() - data.days * 86400000).toISOString();
 
-    const [{ data: orders }, { data: items }, { data: costs }] = await Promise.all([
+    const [{ data: orders }, { data: allItems }, { data: costs }] = await Promise.all([
       supabaseAdmin.from("app_orders").select("id, items, total, status, created_at").gte("created_at", since),
       supabaseAdmin.from("inventory_items").select("product_id, product_name, current_stock, selling_price"),
       supabaseAdmin.from("product_costs").select("product_id, cost_price"),
     ]);
+
+    // Suppliers get sales, stock and cost figures for their own categories only.
+    const items = (allItems ?? []).filter((it) => inScope(it.product_id as string));
 
     type Agg = { productId: string; name: string; units: number; revenue: number; cancelled: number };
     const agg = new Map<string, Agg>();
@@ -497,12 +546,13 @@ export const inventoryAnalyticsFn = createServerFn({ method: "POST" })
     for (const o of orders ?? []) {
       const day = String(o.created_at).slice(0, 10);
       const cancelled = o.status === "cancelled";
-      if (!cancelled) {
+      const own = scopedLines(o.items, inScope);
+      if (!cancelled && own.lines.length > 0) {
         const d = dayMap.get(day) ?? { orders: 0, sales: 0 };
-        d.orders += 1; d.sales += Number(o.total || 0);
+        d.orders += 1; d.sales += supplier ? own.value : Number(o.total || 0);
         dayMap.set(day, d);
       }
-      for (const li of (o.items ?? []) as OrderItem[]) {
+      for (const li of ((o.items ?? []) as OrderItem[]).filter((x) => x && inScope(String(x.productId)))) {
         const key = li.productId;
         const a = agg.get(key) ?? { productId: key, name: li.name, units: 0, revenue: 0, cancelled: 0 };
         if (cancelled) a.cancelled += Number(li.qty || 0);
@@ -573,21 +623,25 @@ export const demandForecastFn = createServerFn({ method: "POST" })
     days: Math.min(365, Math.max(14, Math.floor(Number(d?.days) || 60))),
   }))
   .handler(async ({ data }) => {
-    await authorize(data.adminToken, data.supplierToken);
+    const actor = await authorize(data.adminToken, data.supplierToken);
+    const inScope = await productScope(actor);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const since = new Date(Date.now() - data.days * 86400000).toISOString();
 
-    const [{ data: orders }, { data: items }] = await Promise.all([
+    const [{ data: orders }, { data: allItems }] = await Promise.all([
       supabaseAdmin.from("app_orders").select("items, status, created_at").gte("created_at", since).neq("status", "cancelled"),
       supabaseAdmin.from("inventory_items").select("product_id, product_name, current_stock, reserved_stock, max_stock, reorder_level"),
     ]);
+
+    // Suppliers only get forecasts for products in their own categories.
+    const items = (allItems ?? []).filter((it) => inScope(it.product_id as string));
 
     // daily units per product
     const series = new Map<string, Map<string, number>>();
     const names = new Map<string, string>();
     for (const o of orders ?? []) {
       const day = String(o.created_at).slice(0, 10);
-      for (const li of (o.items ?? []) as OrderItem[]) {
+      for (const li of ((o.items ?? []) as OrderItem[]).filter((x) => x && inScope(String(x.productId)))) {
         names.set(li.productId, li.name);
         const s = series.get(li.productId) ?? new Map<string, number>();
         s.set(day, (s.get(day) ?? 0) + Number(li.qty || 0));

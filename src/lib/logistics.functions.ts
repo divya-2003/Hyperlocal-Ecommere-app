@@ -30,8 +30,7 @@ async function requireDriver(token: string) {
 }
 
 async function requireAdmin(token: string) {
-  const { verifyAdminToken } = await import("./auth-tokens.server");
-  if (!verifyAdminToken(token)) throw new Error("Admin authorization required");
+  await (await import("./admin-session.server")).requireActiveAdmin(token);
 }
 
 const str = (v: unknown) => String(v ?? "");

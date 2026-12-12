@@ -800,7 +800,7 @@ export const createEnquiryFn = createServerFn({ method: "POST" })
     const { data: ins, error } = await d.from("mp_enquiries").insert({ partner_id: l.partner_id, listing_id: l.id, customer_phone: phone, customer_name: cust?.name ?? data.name ?? null, message: data.message }).select("id").single();
     if (error) return { ok: false as const, error: "Couldn't send your enquiry. Please try again." };
     await d.from("mp_enquiry_events").insert({ enquiry_id: ins.id, actor: "CUSTOMER", kind: "MESSAGE", message: data.message });
-    await notifySeller(l.partner?.supplier_phone, { type: "PARTNER_NEW_ENQUIRY", refId: ins.id, body: `New enquiry about ${l.name}: ${data.message}`.slice(0, 280) });
+    await notifySeller(l.partner?.supplier_phone, { type: "PARTNER_NEW_ENQUIRY", refId: ins.id, body: `New enquiry about ${l.name}. Open Kartogo to read it.`.slice(0, 280) });
     return { ok: true as const, id: ins.id as string };
   });
 

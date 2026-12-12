@@ -30,10 +30,9 @@ export const requestOtpFn = createServerFn({ method: "POST" })
     const codeHash = createHash("sha256").update(`${phone}:${code}`).digest("hex");
     const expiresAt = new Date(Date.now() + 5 * 60_000).toISOString();
 
-    // Invalidate any earlier unused codes for this phone.
-    await supabaseAdmin.from("otp_codes").update({ consumed: true }).eq("phone", phone).eq("consumed", false);
-
-    const { error } = await supabaseAdmin
+    // Earlier unused codes stay valid until they expire: asking for a code
+    // never cancels one that somebody else is about to enter.
+    const { data: created, error } = await supabaseAdmin
       .from("otp_codes")
       .insert({ phone, code_hash: codeHash, expires_at: expiresAt })
       .select("id")
@@ -52,7 +51,7 @@ export const requestOtpFn = createServerFn({ method: "POST" })
       await sendSms(canonicalToE164(phone) ?? `+91${phone}`, `Your Kartogo verification code is ${code}. It expires in 5 minutes.`);
     } catch (err) {
       console.error("SMS delivery failed", err);
-      await supabaseAdmin.from("otp_codes").update({ consumed: true }).eq("phone", phone).eq("consumed", false);
+      if (created?.id) await supabaseAdmin.from("otp_codes").update({ consumed: true }).eq("id", created.id);
       throw new Error("We couldn't send the verification SMS to this number. Please try again in a few minutes.");
     }
     return { ok: true as const, demo: false as const, demoCode: undefined };
@@ -77,36 +76,42 @@ export const verifyOtpFn = createServerFn({ method: "POST" })
     const { findRosterDriverByPhone } = await import("./driver-roster.server");
     const { findSupplierByPhone, findSupplierById } = await import("./suppliers");
 
+    // Every unused, unexpired code for this phone is accepted (at most five
+    // can exist), so a newer request cannot cancel the one being entered.
     const { data: rows } = await supabaseAdmin
       .from("otp_codes")
       .select("*")
       .eq("phone", data.phone)
       .eq("consumed", false)
+      .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })
-      .limit(1);
+      .limit(5);
 
     // Expected, user-correctable problems are RETURNED (not thrown) so they
     // surface as a toast instead of an unhandled server-function error.
     const fail = (error: string) => ({ ok: false as const, error });
 
-    const row = rows?.[0];
-    if (!row) return fail("Please request a new OTP");
-    if (new Date(row.expires_at).getTime() < Date.now()) {
-      await supabaseAdmin.from("otp_codes").update({ consumed: true }).eq("id", row.id);
-      return fail("Your code has expired. Request a new one.");
-    }
-    if (row.attempts >= 5) {
-      await supabaseAdmin.from("otp_codes").update({ consumed: true }).eq("id", row.id);
+    const all = rows ?? [];
+    if (all.length === 0) return fail("Your code has expired. Request a new one.");
+    const active = all.filter((r) => r.attempts < 5);
+    if (active.length === 0) {
+      await supabaseAdmin.from("otp_codes").update({ consumed: true }).in("id", all.map((r) => r.id));
       return fail("Too many incorrect attempts. Request a new OTP.");
     }
 
     const hash = createHash("sha256").update(`${data.phone}:${data.code}`).digest("hex");
-    if (hash !== row.code_hash) {
-      await supabaseAdmin.from("otp_codes").update({ attempts: row.attempts + 1 }).eq("id", row.id);
+    const row = active.find((r) => r.code_hash === hash);
+    if (!row) {
+      // A wrong guess counts against every open code, so several open codes
+      // never mean extra guesses.
+      for (const r of active) {
+        await supabaseAdmin.from("otp_codes").update({ attempts: r.attempts + 1 }).eq("id", r.id);
+      }
       return fail("Incorrect OTP");
     }
 
-    await supabaseAdmin.from("otp_codes").update({ consumed: true }).eq("id", row.id);
+    // The caller proved the phone is theirs: close every open code for it.
+    await supabaseAdmin.from("otp_codes").update({ consumed: true }).in("id", all.map((r) => r.id));
 
     // ---- Role resolution comes from the DATABASE (staff_accounts) ----
     // Mobile numbers are only credentials; roles and permanent user_ids live in
@@ -240,11 +245,12 @@ export const adminLoginFn = createServerFn({ method: "POST" })
       return { ok: false as const, error: "Incorrect admin passcode" };
     }
     const { findStaffByPhone } = await import("./staff.server");
+    // The passcode only works together with an active admin staff account.
     const admin = data.phone ? await findStaffByPhone(data.phone) : null;
-    if (data.phone && (!admin || admin.role !== "admin" || admin.status !== "active")) {
+    if (!admin || admin.role !== "admin" || admin.status !== "active") {
       return { ok: false as const, error: "This number is not an admin account" };
     }
-    const token = issueAdminToken(admin?.userId);
+    const token = issueAdminToken(admin.userId);
     // Usage analytics: every admin sign-in is recorded against their staff id.
     const { recordAdminSessionEvent } = await import("./admin-session.server");
     await recordAdminSessionEvent(token, "login").catch(() => {});
@@ -262,7 +268,7 @@ export const verifyAdminTokenFn = createServerFn({ method: "POST" })
     const { readAdminToken } = await import("./auth-tokens.server");
     const session = readAdminToken(data.token);
     if (!session) return { valid: false };
-    if (!session.userId) return { valid: true };
+    if (!session.userId) return { valid: false };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: staff } = await supabaseAdmin
       .from("staff_accounts")

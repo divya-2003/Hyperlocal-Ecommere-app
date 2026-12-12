@@ -17,8 +17,9 @@ export const suggestCategoryFn = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data }) => {
-    const { verifySupplierToken, verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifySupplierToken(data.supplierToken) && !verifyAdminToken(data.adminToken)) {
+    const { verifySupplierToken } = await import("./auth-tokens.server");
+    const { isActiveAdmin } = await import("./admin-session.server");
+    if (!verifySupplierToken(data.supplierToken) && !(await isActiveAdmin(data.adminToken))) {
       return { slug: null as string | null, reason: "Not signed in" };
     }
     const slugs = data.allowed.map((c) => c.slug) as [string, ...string[]];

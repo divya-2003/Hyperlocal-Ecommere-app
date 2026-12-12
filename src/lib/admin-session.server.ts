@@ -20,10 +20,12 @@ export async function resolveAccess(token: string): Promise<AdminSessionAccess> 
   const session = readAdminToken(token);
   if (!session) return { valid: false, userId: null, isSuperAdmin: false, permissions: [] };
 
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // A passcode alone is never an admin: every session must belong to a staff
+  // account, so access can be checked and switched off per person.
   if (!session.userId) {
-    return { valid: true, userId: null, isSuperAdmin: true, permissions: [] };
+    return { valid: false, userId: null, isSuperAdmin: false, permissions: [] };
   }
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: staff } = await supabaseAdmin
     .from("staff_accounts")
     .select("user_id, status, role")

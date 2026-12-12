@@ -90,8 +90,9 @@ const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${
 
 async function computeSlots(listingId: string, date: string) {
   const s = await db();
-  const { data: l } = await s.from("mp_listings").select("id,partner_id,duration_min,attributes, partner:mp_partners(account_status)").eq("id", listingId).maybeSingle();
-  if (!l || l.partner?.account_status === "SUSPENDED") return { slots: [], staff: [] };
+  const { data: l } = await s.from("mp_listings").select("id,partner_id,duration_min,attributes,is_active, partner:mp_partners(account_status,is_active)").eq("id", listingId).maybeSingle();
+  // Unpublished services and hidden or suspended businesses expose no schedule.
+  if (!l || !l.is_active || !l.partner?.is_active || l.partner.account_status === "SUSPENDED") return { slots: [], staff: [] };
   const dur = l.duration_min || 60;
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
   const days = (l.attributes as any)?.available_days;
@@ -331,10 +332,12 @@ export const myFavoritesFn = createServerFn({ method: "POST" })
     const lIds = (favs ?? []).filter((f: any) => f.entity_type === "listing").map((f: any) => f.entity_id);
     const pIds = (favs ?? []).filter((f: any) => f.entity_type === "partner").map((f: any) => f.entity_id);
     const [{ data: listings }, { data: partners }] = await Promise.all([
-      lIds.length ? s.from("mp_listings").select(`*, partner:mp_partners(${PARTNER_LITE})`).in("id", lIds) : Promise.resolve({ data: [] }),
-      pIds.length ? s.from("mp_partners").select("*").in("id", pIds) : Promise.resolve({ data: [] }),
+      lIds.length ? s.from("mp_listings").select(`*, partner:mp_partners(${PARTNER_LITE},is_active)`).in("id", lIds).eq("is_active", true) : Promise.resolve({ data: [] }),
+      pIds.length ? s.from("mp_partners").select("*").in("id", pIds).eq("is_active", true) : Promise.resolve({ data: [] }),
     ]);
-    return { listings: listings ?? [], partners: pubAll(partners), keys: (favs ?? []).map((f: any) => `${f.entity_type}:${f.entity_id}`) };
+    // A saved service is shown only while its business is visible too.
+    const liveListings = (listings ?? []).filter((l: any) => l.partner?.is_active === true);
+    return { listings: liveListings, partners: pubAll(partners), keys: (favs ?? []).map((f: any) => `${f.entity_type}:${f.entity_id}`) };
   });
 
 export const toggleFavoriteFn = createServerFn({ method: "POST" })

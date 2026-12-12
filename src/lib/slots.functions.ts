@@ -19,8 +19,8 @@ export const listDeliverySlotsFn = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    const isAdmin = Boolean(data.adminToken && verifyAdminToken(data.adminToken));
+    const { isActiveAdmin } = await import("./admin-session.server");
+    const isAdmin = await isActiveAdmin(data.adminToken);
 
     let q = supabaseAdmin
       .from("delivery_slots")

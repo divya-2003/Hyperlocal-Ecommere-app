@@ -18,8 +18,10 @@ async function ownedPartner(token: string, partnerId: string) {
   const s = await session(token);
   if (!s) return null;
   const d = await db();
-  const { data } = await d.from("mp_partners").select("id").eq("id", partnerId).eq("supplier_phone", s.phone).maybeSingle();
-  return data ? d : null;
+  const { data } = await d.from("mp_partners").select("id,account_status").eq("id", partnerId).eq("supplier_phone", s.phone).maybeSingle();
+  // A suspended business cannot change anything, including switching itself
+  // or its services back on.
+  return data && data.account_status !== "SUSPENDED" ? d : null;
 }
 
 const tok = z.string().min(10);
@@ -126,8 +128,7 @@ export const adminLinkPartnerPhoneFn = createServerFn({ method: "POST" })
 export const adminListMpPartnersFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ token: z.string() }).parse(d))
   .handler(async ({ data }) => {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifyAdminToken(data.token)) return [];
+    if (!(await (await import("./admin-session.server")).isActiveAdmin(data.token))) return [];
     const d = await db();
     const { data: rows } = await d.from("mp_partners").select("id,name,partner_type,supplier_phone").order("name");
     return (rows ?? []) as { id: string; name: string; partner_type: string; supplier_phone: string | null }[];

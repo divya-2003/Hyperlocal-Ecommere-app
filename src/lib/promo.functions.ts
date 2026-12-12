@@ -8,8 +8,7 @@ import type { PromoRule } from "./promo";
 export type AdminPromo = PromoRule & { id: string; used: number };
 
 async function requireAdmin(token: string) {
-  const { verifyAdminToken } = await import("./auth-tokens.server");
-  if (!verifyAdminToken(token)) throw new Error("Admin authorization required");
+  await (await import("./admin-session.server")).requireAdminPermission(token, "promos");
 }
 
 /** Public: active codes, so checkout can preview eligible offers. */

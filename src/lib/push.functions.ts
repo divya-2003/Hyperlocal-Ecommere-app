@@ -13,8 +13,7 @@ async function requireCustomer(token: string) {
 }
 
 async function requireAdmin(token: string) {
-  const { verifyAdminToken } = await import("./auth-tokens.server");
-  if (!token || !verifyAdminToken(token)) throw new Error("Admin authorization required");
+  await (await import("./admin-session.server")).requireActiveAdmin(token);
 }
 
 // ---------------- Device tokens ----------------

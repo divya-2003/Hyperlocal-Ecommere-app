@@ -10,7 +10,15 @@ async function authorizeOrderParty(
   orderId: string,
 ): Promise<{ role: Role; id: string; order: Record<string, unknown> }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { verifyCustomerToken, verifyDeliveryToken, verifyAdminToken } = await import("./auth-tokens.server");
+  const { verifyCustomerToken, verifyDeliveryToken } = await import("./auth-tokens.server");
+  const { isActiveAdmin } = await import("./admin-session.server");
+
+  // Identify the caller first, so an order is never looked up for a visitor
+  // who is not signed in.
+  const isAdmin = await isActiveAdmin(token);
+  const driver = isAdmin ? null : verifyDeliveryToken(token);
+  const customer = isAdmin || driver ? null : verifyCustomerToken(token);
+  if (!isAdmin && !driver && !customer) throw new Error("Your session has expired. Please log in again.");
 
   const { data: order, error } = await supabaseAdmin
     .from("app_orders")
@@ -19,8 +27,7 @@ async function authorizeOrderParty(
     .maybeSingle();
   if (error || !order) throw new Error("Order not found");
 
-  if (verifyAdminToken(token)) return { role: "admin", id: "admin", order };
-  const driver = verifyDeliveryToken(token);
+  if (isAdmin) return { role: "admin", id: "admin", order };
   if (driver) {
     if ((order as { delivery_boy_id?: string | null }).delivery_boy_id !== driver.driverId) {
       throw new Error("This order isn't assigned to you");
@@ -29,7 +36,6 @@ async function authorizeOrderParty(
     await (await import("./driver-access.server")).assertDriverActive(driver.driverId);
     return { role: "driver", id: driver.driverId, order };
   }
-  const customer = verifyCustomerToken(token);
   if (customer) {
     if ((order as { customer_phone?: string | null }).customer_phone !== customer.phone) {
       throw new Error("This order doesn't belong to you");

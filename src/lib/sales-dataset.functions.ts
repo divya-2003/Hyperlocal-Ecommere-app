@@ -39,8 +39,7 @@ type OrderRow = {
 export const getSalesDatasetFn = createServerFn({ method: "POST" })
   .inputValidator((data: { adminToken: string }) => ({ adminToken: String(data?.adminToken ?? "") }))
   .handler(async ({ data }) => {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifyAdminToken(data.adminToken)) throw new Error("Admin authorization required");
+    await (await import("./admin-session.server")).requireAdminPermission(data.adminToken, "sales");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: orders, error } = await supabaseAdmin

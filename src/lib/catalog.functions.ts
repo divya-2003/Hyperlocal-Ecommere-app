@@ -34,8 +34,8 @@ type Who = { source: "supplier" | "admin"; categories: string[] | null; sellerId
 
 async function authorize(supplierToken: string, adminToken: string): Promise<Who | null> {
   if (adminToken) {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (verifyAdminToken(adminToken)) return { source: "admin", categories: null };
+    const { isActiveAdmin } = await import("./admin-session.server");
+    if (await isActiveAdmin(adminToken)) return { source: "admin", categories: null };
   }
   if (supplierToken) {
     const { verifySupplierToken } = await import("./auth-tokens.server");

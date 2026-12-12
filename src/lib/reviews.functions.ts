@@ -164,8 +164,7 @@ export const listReviewsFn = createServerFn({ method: "POST" })
     adminToken: data?.adminToken ? String(data.adminToken) : "",
   }))
   .handler(async ({ data }) => {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifyAdminToken(data.adminToken)) throw new Error("Admin authorization required");
+    await (await import("./admin-session.server")).requireActiveAdmin(data.adminToken);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("product_reviews")

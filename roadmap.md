@@ -200,3 +200,4 @@
 
 ## Rides long-address overflow correction
 - [x] Constrain the pickup/drop grid and map; reproduced the long GPS address widening a 392px viewport to 609px, then verified Home Rides and the dedicated page at 320, 392, 430, 768 and 1280px with destination and vehicle selection, no horizontal overflow or runtime errors; 10 navigation tests passed.
+- [x] Security review fixes: admin sessions tied to staff accounts, supplier views limited to own categories, sign-in codes, referral field, marketplace visibility, rider offers.

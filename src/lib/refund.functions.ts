@@ -40,8 +40,7 @@ export async function loadRefundConfig(): Promise<RefundConfig> {
 export const getRefundConfigFn = createServerFn({ method: "POST" })
   .inputValidator((data: { adminToken?: string }) => ({ adminToken: String(data?.adminToken ?? "") }))
   .handler(async ({ data }) => {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifyAdminToken(data.adminToken)) throw new Error("Admin authorization required");
+    await (await import("./admin-session.server")).requireActiveAdmin(data.adminToken);
     return loadRefundConfig();
   });
 

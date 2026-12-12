@@ -111,8 +111,7 @@ export type DriverFeedbackEntry = {
 export const listDriverFeedbackFn = createServerFn({ method: "POST" })
   .inputValidator((d: { adminToken?: string }) => ({ adminToken: String(d?.adminToken ?? "") }))
   .handler(async ({ data }): Promise<{ feedback: DriverFeedbackEntry[] }> => {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifyAdminToken(data.adminToken)) throw new Error("Admin authorization required");
+    await (await import("./admin-session.server")).requireActiveAdmin(data.adminToken);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("driver_ratings")

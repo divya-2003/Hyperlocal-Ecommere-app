@@ -153,6 +153,17 @@ export async function batchMatesFor(orderId: string): Promise<string[]> {
 
 /** Phase 4 — rider accepts. Locks the order to them. */
 export async function acceptOffer(orderId: string, driverId: string) {
+  // Only the rider this order is currently offered to may accept it.
+  const supabaseAdmin = await db();
+  const { data: offers } = await supabaseAdmin
+    .from("delivery_assignments")
+    .select("id")
+    .eq("order_id", orderId)
+    .eq("driver_id", driverId)
+    .eq("status", "OFFERED")
+    .gt("expires_at", new Date().toISOString())
+    .limit(1);
+  if (!offers?.length) throw new Error("This delivery is no longer available");
   const { dispatchReadyTrip } = await import("./trips.server");
   const result = await dispatchReadyTrip(orderId, driverId);
   if (!result.ok) throw new Error("This delivery is no longer available");

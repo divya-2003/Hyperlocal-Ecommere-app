@@ -170,8 +170,12 @@ export const listMyPrintJobsFn = createServerFn({ method: "POST" })
 // ---------------- Print shop queue ----------------
 // Reachable by an admin OR by the dedicated printer-service portal login.
 async function requirePrintAccess(adminToken?: string, printerToken?: string) {
-  const { verifyAdminToken, verifyPrinterToken } = await import("./auth-tokens.server");
-  if (verifyAdminToken(adminToken)) return;
+  const { verifyPrinterToken } = await import("./auth-tokens.server");
+  // Admins need the Print queue feature; an active account alone is not enough.
+  if (adminToken) {
+    const access = await (await import("./admin-session.server")).resolveAccess(adminToken);
+    if (access.valid && (access.isSuperAdmin || access.permissions.includes("print"))) return;
+  }
   if (printerToken && verifyPrinterToken(printerToken)) return;
   throw new Error("Print queue authorization required");
 }

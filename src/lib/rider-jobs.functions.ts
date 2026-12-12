@@ -123,8 +123,7 @@ export const updateRiderLocationFn = createServerFn({ method: "POST" })
 export const adminServiceOrdersFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ token: z.string() }).parse(d))
   .handler(async ({ data }) => {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifyAdminToken(data.token)) return [];
+    if (!(await (await import("./admin-session.server")).isActiveAdmin(data.token))) return [];
     const d = await db();
     const { data: rows } = await d.from("service_orders").select("*").order("created_at", { ascending: false }).limit(200);
     return (rows ?? []) as any[];

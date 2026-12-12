@@ -11,8 +11,9 @@ const str = (v: unknown, max = 500) => String(v ?? "").trim().slice(0, max);
 type Actor = { kind: "admin" | "supplier"; id: string; categories: string[] | null };
 
 async function authorize(adminToken: string, supplierToken: string): Promise<Actor> {
-  const { verifyAdminToken, verifySupplierToken } = await import("./auth-tokens.server");
-  if (adminToken && verifyAdminToken(adminToken)) return { kind: "admin", id: "admin", categories: null };
+  const { verifySupplierToken } = await import("./auth-tokens.server");
+  const { isActiveAdmin } = await import("./admin-session.server");
+  if (adminToken && (await isActiveAdmin(adminToken))) return { kind: "admin", id: "admin", categories: null };
   if (supplierToken) {
     const s = verifySupplierToken(supplierToken);
     if (s) {
@@ -77,8 +78,7 @@ export const aiOpsDashboardFn = createServerFn({ method: "POST" })
 export const runAiAnalysisFn = createServerFn({ method: "POST" })
   .inputValidator((d: { adminToken?: string }) => ({ adminToken: str(d?.adminToken) }))
   .handler(async ({ data }) => {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifyAdminToken(data.adminToken)) throw new Error("Admin authorization required");
+    await (await import("./admin-session.server")).requireActiveAdmin(data.adminToken);
     const { runAnalysis } = await import("./ai-ops.server");
     return runAnalysis();
   });
@@ -119,8 +119,7 @@ export const approveReorderSuggestionFn = createServerFn({ method: "POST" })
     quantity: Math.max(1, Math.floor(Number(d?.quantity) || 1)),
   }))
   .handler(async ({ data }) => {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifyAdminToken(data.adminToken)) throw new Error("Admin authorization required");
+    await (await import("./admin-session.server")).requireActiveAdmin(data.adminToken);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: insight } = await supabaseAdmin.from("ai_insights").select("*").eq("id", data.insightId).maybeSingle();

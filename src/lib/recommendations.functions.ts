@@ -64,8 +64,7 @@ export const ingestOrderFn = createServerFn({ method: "POST" })
 export const recommendationAnalyticsFn = createServerFn({ method: "POST" })
   .inputValidator(validateAdminInput)
   .handler(async ({ data }) => {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifyAdminToken(data.adminToken)) throw new Error("Admin authorization required");
+    await (await import("./admin-session.server")).requireActiveAdmin(data.adminToken);
     const { getAnalytics } = await import("./recommendations-operations.server");
     return getAnalytics(data.days);
   });
@@ -73,8 +72,7 @@ export const recommendationAnalyticsFn = createServerFn({ method: "POST" })
 export const getRecommendationSettingsFn = createServerFn({ method: "POST" })
   .inputValidator((data: { adminToken?: string }) => ({ adminToken: cleanString(data?.adminToken, 800) }))
   .handler(async ({ data }) => {
-    const { verifyAdminToken } = await import("./auth-tokens.server");
-    if (!verifyAdminToken(data.adminToken)) throw new Error("Admin authorization required");
+    await (await import("./admin-session.server")).requireActiveAdmin(data.adminToken);
     const { getSettings } = await import("./recommendations.server");
     return getSettings();
   });
