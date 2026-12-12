@@ -1,5 +1,8 @@
 # Roadmap
 
+## Dependency security updates
+- [x] Apply scanner fixes for jspdf, @cloudflare/vite-plugin and @lovable.dev/ai-gateway: DOMPurify 3.5.1 and all ws copies 8.23.1; @cloudflare/vite-plugin updated to first compatible fixed release 1.72.1. Clean dependency scan, automatic build OK, PDF generation passed, 187 tests passed (10 existing integration tests skipped).
+
 ## Product-page AI recommendations
 - [x] Restore and verify “You may also like” using Lovable AI, live catalog validation and the existing database cache; mobile/desktop, related details and guest add-to-cart checked.
 

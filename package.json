@@ -18,7 +18,7 @@
     "@ai-sdk/openai-compatible": "^3.0.20",
     "@capacitor/core": "^8.5.2",
     "@capacitor/push-notifications": "^8.1.2",
-    "@cloudflare/vite-plugin": "^1.66.0",
+    "@cloudflare/vite-plugin": "1.72.1",
     "@firebase/app": "^0.16.4",
     "@firebase/messaging": "^0.13.3",
     "@hookform/resolvers": "^5.2.2",
