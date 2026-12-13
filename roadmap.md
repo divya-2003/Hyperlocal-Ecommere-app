@@ -204,3 +204,9 @@
 ## Rides long-address overflow correction
 - [x] Constrain the pickup/drop grid and map; reproduced the long GPS address widening a 392px viewport to 609px, then verified Home Rides and the dedicated page at 320, 392, 430, 768 and 1280px with destination and vehicle selection, no horizontal overflow or runtime errors; 10 navigation tests passed.
 - [x] Security review fixes: admin sessions tied to staff accounts, supplier views limited to own categories, sign-in codes, referral field, marketplace visibility, rider offers.
+
+## Search, markets, checkout and address updates
+- [x] Replace sliding search suggestions with quoted typewriter text and remove play/pause.
+- [x] Open markets first on Categories while keeping all existing categories.
+- [x] Verify mobile checkout at 320, 392, 768 and 1198px; summary day follows the selected delivery speed. Presentation stress-tested with local test state, no order submitted.
+- [x] Verify the full Add new address form, validation, real area check, saving and default address after reload as a guest; 20 focused tests passed.

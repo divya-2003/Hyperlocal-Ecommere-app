@@ -16,6 +16,7 @@ import { computeDiscount, type PromoRule } from "@/lib/promo";
 import { listPromoRulesFn, validatePromoFn } from "@/lib/promo.functions";
 import { listDeliverySlotsFn, type DeliverySlot } from "@/lib/slots.functions";
 import { createBookingFn } from "@/lib/marketplace.functions";
+import { checkoutDeliveryDay } from "@/lib/checkout-delivery";
 
 // ---- Scheduled delivery helpers -------------------------------------------
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -56,7 +57,6 @@ function CheckoutPage() {
   const storeLines = useMemo(() => checkoutItems.filter(i => i.listing), [checkoutItems]);
   const subtotal = items.reduce((s, i) => s + (products.find(p => p.id === i.productId)?.price ?? 0) * i.qty, 0);
   const storeTotal = storeLines.reduce((s, i) => s + (i.listing?.price ?? 0) * i.qty, 0);
-  const [storeDate, setStoreDate] = useState(() => ymd(new Date(Date.now() + 86400000)));
   const { place } = useOrders();
   const { location, setLocation, savedAddresses, deliveryAddresses, removeDeliveryAddress, removeSavedAddress, updateSavedAddress } = useLocation();
   const { balance: walletBalance, refresh: refreshWallet } = useWallet();
@@ -108,10 +108,10 @@ function CheckoutPage() {
   }, [slots, speed, slotId]);
 
 
-  // Local-store items follow the day chosen under Delivery speed / Delivery time,
-  // so "Your order" never shows a different day; it can still be moved later.
-  const deliveryDay = slotDate ?? (speed === "next_day" ? ymd(new Date(Date.now() + 86400000)) : ymd(new Date()));
-  useEffect(() => { setStoreDate(deliveryDay); }, [deliveryDay]);
+  // One day for the delivery window, order summary and local-store booking.
+  const storeDate = checkoutDeliveryDay(speed, slotDate);
+  const selectedSlot = slots.find(s => s.id === slotId);
+  const storeDayLabel = storeDate === ymd(new Date()) ? "Today" : "Tomorrow";
 
   const userName = user?.name?.trim() || "Customer";
   // The address the customer picked in "Select your location" is always the
@@ -491,10 +491,10 @@ function CheckoutPage() {
                       type="button"
                       disabled={disabled}
                       onClick={() => { setSpeed(o.v); setSlotId(null); setSlotDate(null); }}
-                      className={`min-w-0 break-words rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${on ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}
+                      className={`min-w-0 rounded-xl border px-2 py-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${on ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}
                     >
-                      <div className="text-sm font-bold">{o.t}</div>
-                      <div className="text-xs text-muted-foreground">{o.d}</div>
+                      <div className="text-xs font-bold sm:text-sm">{o.t}</div>
+                      <div className="text-[11px] text-muted-foreground sm:text-xs">{o.d}</div>
                     </button>
                   );
                 })}
@@ -707,15 +707,13 @@ function CheckoutPage() {
                     <li key={i.productId} className="flex justify-between gap-2"><span className="min-w-0 truncate">{i.listing!.icon ?? "🛍️"} {i.listing!.name} × {i.qty}</span><span className="shrink-0 font-semibold">{formatINR(i.listing!.price * i.qty)}</span></li>
                   ))}
                 </ul>
-                <label className="flex items-center justify-between gap-2 pt-1">
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 pt-1">
                   <span className="text-muted-foreground">Delivery day</span>
-                  <select aria-label="Delivery day" value={storeDate} onChange={e => setStoreDate(e.target.value)} className="rounded-lg border border-input bg-background px-2 py-1.5 text-sm font-semibold">
-                    {Array.from({ length: 8 }).map((_, d) => {
-                      const day = new Date(Date.now() + d * 86400000);
-                      return <option key={d} value={ymd(day)}>{d === 0 ? "Today" : d === 1 ? "Tomorrow" : day.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</option>;
-                    })}
-                  </select>
-                </label>
+                  <div className="min-w-0 text-right font-semibold" data-order-delivery-day="">
+                    <div>{storeDayLabel}</div>
+                    <div className="text-xs font-normal text-muted-foreground">{speed === "30min" ? "Quick delivery" : selectedSlot ? slotWindow(selectedSlot) : "Choose a delivery time"}</div>
+                  </div>
+                </div>
                 <div className="flex justify-between border-t border-border pt-2 font-bold"><span>Store items total</span><span>{formatINR(storeTotal)}</span></div>
               </div>
             )}
@@ -805,9 +803,9 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 function PaymentOption({ icon, title, desc, selected, onClick, disabled }: { icon: React.ReactNode; title: string; desc: string; selected: boolean; onClick: () => void; disabled?: boolean }) {
   return (
-    <button onClick={onClick} disabled={disabled} className={`flex items-start gap-3 rounded-xl border p-3 text-left transition disabled:opacity-50 ${selected ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}>
-      <div className={`grid h-9 w-9 place-items-center rounded-lg ${selected ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{icon}</div>
-      <div>
+    <button onClick={onClick} disabled={disabled} className={`flex min-w-0 items-start gap-3 rounded-xl border p-3 text-left transition disabled:opacity-50 ${selected ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}>
+      <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${selected ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{icon}</div>
+      <div className="min-w-0 break-words">
         <div className="font-semibold">{title}</div>
         <div className="text-xs text-muted-foreground">{desc}</div>
       </div>

@@ -7,6 +7,7 @@ import { checkServiceability, locateByCoords } from "@/lib/serviceability.functi
 import { createUnserviceableRequestFn } from "@/lib/unserviceable.functions";
 import { deliveryWindow } from "@/lib/serviceability";
 import { AddressSummary } from "@/components/AddressSummary";
+import { Button } from "@/components/ui/button";
 import { useLocation, buildLocationQuery, useAuth, ADDRESS_LABELS, addressZone, type SavedLocation } from "@/lib/store";
 import { addressBaseQuery, defaultFirst, newAddressSchema, type NewAddress, type NewAddressField } from "@/lib/address-form";
 
@@ -508,35 +509,38 @@ function LocationPickerClient({
                   {field("country", "Country", { autoComplete: "country-name", maxLength: 50 })}
                 </div>
 
-                <button
+                <Button
                   type="button"
                   aria-pressed={makeDefault}
                   onClick={() => setMakeDefault(v => !v)}
-                  className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left text-sm font-semibold transition ${makeDefault ? "border-primary bg-primary/10 text-primary" : "border-input hover:bg-secondary"}`}
+                  variant="outline"
+                  className={`h-auto justify-start whitespace-normal flex w-full items-center gap-3 rounded-xl border p-3 text-left text-sm font-semibold transition ${makeDefault ? "border-primary bg-primary/10 text-primary" : "border-input hover:bg-secondary"}`}
                 >
                   <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${makeDefault ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}>
                     {makeDefault && <Check className="h-3.5 w-3.5" />}
                   </span>
                   Make this my default address
-                </button>
+                </Button>
 
                 {deniedCard}
 
                 <div className="grid grid-cols-2 gap-2">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => { setAdding(false); setDenied(null); }}
-                    className="rounded-xl border border-border py-3 font-bold hover:bg-secondary"
+                    variant="outline"
+                    className="h-auto rounded-xl border border-border py-3 font-bold hover:bg-secondary"
                   >
                     Cancel
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     disabled={loading}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-primary py-3 font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+                    type="submit"
+                    className="h-auto flex items-center justify-center gap-2 rounded-xl bg-primary py-3 font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                   >
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                     {loading ? "Checking..." : "Save address"}
-                  </button>
+                  </Button>
                 </div>
               </form>
             </div>

@@ -49,7 +49,7 @@ export function SearchPrompt({ section, placeholder }: { section: Exclude<HomeSe
     <Link to={section === "food" ? "/food" : "/search"} search={section === "food" ? {} : { q: "", section }} aria-label={`Search ${section === "home" ? "home services" : section}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 px-3 text-sm">
       <Search className="mr-0.5 h-4 w-4 shrink-0 text-primary" />
       <span className="shrink-0 text-muted-foreground">Search for</span>
-      <span className="min-w-0 flex-1 truncate font-semibold text-primary" aria-hidden="true" data-search-suggestion="">&ldquo;{text}{animate && <span className="search-caret" />}&rdquo;</span>
+      <span className="flex min-w-0 flex-1 items-center font-semibold text-primary" aria-hidden="true" data-search-suggestion=""><span className="shrink-0">&ldquo;</span><span className="min-w-0 truncate">{text}{animate && <span className="search-caret" />}</span><span className="shrink-0">&rdquo;</span></span>
     </Link>
   </div>;
 }
