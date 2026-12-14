@@ -210,3 +210,12 @@
 - [x] Open markets first on Categories while keeping all existing categories.
 - [x] Verify mobile checkout at 320, 392, 768 and 1198px; summary day follows the selected delivery speed. Presentation stress-tested with local test state, no order submitted.
 - [x] Verify the full Add new address form, validation, real area check, saving and default address after reload as a guest; 20 focused tests passed.
+
+## High-priority core system implementation
+- [x] Phase 0: Inspect existing database tables, functions, catalogue, inventory, delivery, Partner Studio, admin dashboard, and notifications.
+- [ ] Phase 1: Catalogue and Inventory Management (unified DB catalogue, atomic stock reservation for all items, partner inventory fields, batch/expiry alerts, CSV import/export, remove static price fallback).
+- [ ] Phase 2: Delivery Partner and Dispatch Management (status lifecycle enforcement, auto-dispatch safeguards, 10s GPS tracking & stop on offline/complete, live map on tracking page, admin delivery ops filters).
+- [ ] Phase 3: Partner Studio Improvement (adaptive modules for retail, restaurant, furniture/electronics, beauty/services, and healthcare; real performance dashboard).
+- [ ] Phase 4: Founder / Admin Dashboard (executive KPIs by Today/Week/Month/All-time, unified multi-type order monitor, unified operational alerts centre, partner/inventory/customer/report accuracy).
+- [ ] Phase 5: Notifications and Realtime updates (deduplicated operational event notifications across all four modules).
+- [ ] Phase 6: Full integration & regression testing and final implementation report.

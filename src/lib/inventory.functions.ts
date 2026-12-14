@@ -17,6 +17,9 @@ export type InventoryRow = {
   current_stock: number;
   reserved_stock: number;
   available_stock: number;
+  sold_qty?: number;
+  batch_number?: string | null;
+  expiry_date?: string | null;
   min_stock: number;
   max_stock: number;
   reorder_level: number;
@@ -155,7 +158,7 @@ export const upsertInventoryItemFn = createServerFn({ method: "POST" })
     adminToken?: string; supplierToken?: string;
     marketId?: string; productId?: string; productName?: string; sku?: string; barcode?: string;
     currentStock?: number; minStock?: number; maxStock?: number; reorderLevel?: number;
-    sellingPrice?: number; costPrice?: number;
+    sellingPrice?: number; costPrice?: number; batchNumber?: string | null; expiryDate?: string | null;
   }) => ({
     adminToken: str(d?.adminToken, 500),
     supplierToken: str(d?.supplierToken, 500),
@@ -170,6 +173,8 @@ export const upsertInventoryItemFn = createServerFn({ method: "POST" })
     reorderLevel: int(d?.reorderLevel),
     sellingPrice: num(d?.sellingPrice),
     costPrice: num(d?.costPrice),
+    batchNumber: d?.batchNumber ? str(d.batchNumber, 60) : null,
+    expiryDate: typeof d?.expiryDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.expiryDate) ? d.expiryDate : null,
   }))
   .handler(async ({ data }) => {
     const actor = await authorize(data.adminToken, data.supplierToken);
@@ -193,6 +198,8 @@ export const upsertInventoryItemFn = createServerFn({ method: "POST" })
       max_stock: data.maxStock,
       reorder_level: data.reorderLevel,
       selling_price: data.sellingPrice,
+      batch_number: data.batchNumber ?? existing?.batch_number ?? null,
+      expiry_date: data.expiryDate ?? existing?.expiry_date ?? null,
       updated_at: new Date().toISOString(),
     };
 
@@ -279,7 +286,7 @@ export const inventoryDashboardFn = createServerFn({ method: "POST" })
     const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
 
     const [{ data: items }, { data: costs }, { data: orders }, { data: pos }, { data: alerts }] = await Promise.all([
-      supabaseAdmin.from("inventory_items").select("product_id, current_stock, reserved_stock, available_stock, reorder_level, selling_price"),
+      supabaseAdmin.from("inventory_items").select("product_id, current_stock, reserved_stock, available_stock, reorder_level, selling_price, expiry_date"),
       supabaseAdmin.from("product_costs").select("product_id, cost_price"),
       supabaseAdmin.from("app_orders").select("id, total, status, created_at, items").gte("created_at", dayStart.toISOString()),
       supabaseAdmin.from("purchase_orders").select("id, status"),
@@ -295,6 +302,8 @@ export const inventoryDashboardFn = createServerFn({ method: "POST" })
     const products = new Set(rows.map((r) => r.product_id as string));
     const lowStock = rows.filter((r) => Number(r.current_stock) > 0 && Number(r.current_stock) <= Number(r.reorder_level)).length;
     const outOfStock = rows.filter((r) => Number(r.available_stock) <= 0).length;
+    const soonDate = new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10);
+    const expiringSoon = rows.filter((r) => r.expiry_date && String(r.expiry_date) <= soonDate).length;
     const inventoryValue = rows.reduce(
       (s, r) => s + Number(r.current_stock) * (costMap.get(r.product_id as string) || Number(r.selling_price) || 0), 0);
     const reserved = rows.reduce((s, r) => s + Number(r.reserved_stock), 0);
@@ -309,6 +318,7 @@ export const inventoryDashboardFn = createServerFn({ method: "POST" })
       availableProducts: rows.filter((r) => Number(r.available_stock) > 0).length,
       lowStock,
       outOfStock,
+      expiringSoon,
       todaysOrders: todaysOrders.length,
       todaysSales: todaysOrders.reduce((s, o) => s + Number(o.total || 0), 0),
       inventoryValue: Math.round(inventoryValue),
@@ -706,3 +716,68 @@ export const availabilityFn = createServerFn({ method: "GET" }).handler(async ()
   }
   return { availability: map };
 });
+
+/** Bulk CSV import for partner/warehouse inventory. */
+export const importInventoryCsvFn = createServerFn({ method: "POST" })
+  .inputValidator((d: { adminToken?: string; supplierToken?: string; marketId?: string; csvText?: string }) => ({
+    adminToken: str(d?.adminToken, 500),
+    supplierToken: str(d?.supplierToken, 500),
+    marketId: str(d?.marketId, 60),
+    csvText: String(d?.csvText ?? "").slice(0, 500_000),
+  }))
+  .handler(async ({ data }) => {
+    const actor = await authorize(data.adminToken, data.supplierToken);
+    if (!data.marketId) throw new Error("Select a store before importing CSV");
+    const { parseInventoryCsv } = await import("./catalog-validation");
+    const { rows, errors } = parseInventoryCsv(data.csvText);
+    if (rows.length === 0) throw new Error(errors[0] || "No valid rows found in CSV");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let imported = 0;
+    const skipped = [...errors];
+
+    for (const r of rows) {
+      try {
+        await assertCanTouch(actor, r.productId);
+      } catch {
+        skipped.push(`${r.productId}: outside your categories`);
+        continue;
+      }
+      const { data: existing } = await supabaseAdmin
+        .from("inventory_items").select("id, current_stock, reserved_stock, product_name, selling_price")
+        .eq("market_id", data.marketId).eq("product_id", r.productId).maybeSingle();
+
+      const payload = {
+        market_id: data.marketId,
+        product_id: r.productId,
+        product_name: r.productName || existing?.product_name || r.productId,
+        sku: r.sku,
+        barcode: r.barcode,
+        current_stock: r.currentStock,
+        reorder_level: r.reorderLevel,
+        selling_price: r.sellingPrice > 0 ? r.sellingPrice : Number(existing?.selling_price ?? 0),
+        batch_number: r.batchNumber || null,
+        expiry_date: r.expiryDate,
+        updated_at: new Date().toISOString(),
+      };
+      const { data: saved, error } = existing
+        ? await supabaseAdmin.from("inventory_items").update(payload).eq("id", existing.id).select("id, reserved_stock").single()
+        : await supabaseAdmin.from("inventory_items").insert(payload).select("id, reserved_stock").single();
+      if (error) { skipped.push(`${r.productId}: could not save`); continue; }
+
+      await supabaseAdmin.from("inventory_transactions").insert({
+        inventory_item_id: saved.id,
+        market_id: data.marketId,
+        product_id: r.productId,
+        product_name: payload.product_name,
+        old_quantity: existing?.current_stock ?? 0,
+        new_quantity: r.currentStock,
+        old_reserved: existing?.reserved_stock ?? 0,
+        new_reserved: saved.reserved_stock,
+        reason: "csv_import",
+        actor: `${actor.kind}:${actor.id}`,
+      });
+      imported++;
+    }
+    return { imported, skipped };
+  });

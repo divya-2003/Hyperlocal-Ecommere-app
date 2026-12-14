@@ -317,6 +317,9 @@ export type Database = {
       }
       catalog_items: {
         Row: {
+          barcode: string | null
+          batch_number: string | null
+          brand: string | null
           category: string
           created_at: string
           deleted_at: string | null
@@ -324,23 +327,34 @@ export type Database = {
           description: string
           emoji: string
           expiry_date: string | null
+          gst_percent: number
           id: string
           image: string | null
           images: string[]
+          is_active: boolean
           is_deleted: boolean
+          low_stock_threshold: number
+          market_id: string | null
           max_per_order: number | null
           mrp: number | null
           name: string
           price: number
+          reserved_stock: number
           seller_id: string | null
           seller_name: string | null
+          sku: string | null
+          sold_qty: number
           source: string
           stock: number
+          subcategory: string | null
           unit: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          barcode?: string | null
+          batch_number?: string | null
+          brand?: string | null
           category: string
           created_at?: string
           deleted_at?: string | null
@@ -348,22 +362,33 @@ export type Database = {
           description?: string
           emoji?: string
           expiry_date?: string | null
+          gst_percent?: number
           id: string
           image?: string | null
           images?: string[]
+          is_active?: boolean
           is_deleted?: boolean
+          low_stock_threshold?: number
+          market_id?: string | null
           max_per_order?: number | null
           mrp?: number | null
           name: string
           price?: number
+          reserved_stock?: number
           seller_id?: string | null
           seller_name?: string | null
+          sku?: string | null
+          sold_qty?: number
           source?: string
           stock?: number
+          subcategory?: string | null
           unit?: string
           updated_at?: string
         }
         Update: {
+          barcode?: string | null
+          batch_number?: string | null
+          brand?: string | null
           category?: string
           created_at?: string
           deleted_at?: string | null
@@ -371,19 +396,66 @@ export type Database = {
           description?: string
           emoji?: string
           expiry_date?: string | null
+          gst_percent?: number
           id?: string
           image?: string | null
           images?: string[]
+          is_active?: boolean
           is_deleted?: boolean
+          low_stock_threshold?: number
+          market_id?: string | null
           max_per_order?: number | null
           mrp?: number | null
           name?: string
           price?: number
+          reserved_stock?: number
           seller_id?: string | null
           seller_name?: string | null
+          sku?: string | null
+          sold_qty?: number
           source?: string
           stock?: number
+          subcategory?: string | null
           unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalog_items_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "partner_markets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catalog_stock_reservations: {
+        Row: {
+          created_at: string
+          id: string
+          order_id: string
+          product_id: string
+          quantity: number
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          order_id: string
+          product_id: string
+          quantity: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          order_id?: string
+          product_id?: string
+          quantity?: number
+          status?: string
           updated_at?: string
         }
         Relationships: []
@@ -1274,8 +1346,10 @@ export type Database = {
         Row: {
           available_stock: number | null
           barcode: string
+          batch_number: string | null
           created_at: string
           current_stock: number
+          expiry_date: string | null
           id: string
           market_id: string
           max_stock: number
@@ -1286,14 +1360,17 @@ export type Database = {
           reserved_stock: number
           selling_price: number
           sku: string
+          sold_qty: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           available_stock?: never
           barcode?: string
+          batch_number?: string | null
           created_at?: string
           current_stock?: number
+          expiry_date?: string | null
           id?: string
           market_id: string
           max_stock?: number
@@ -1304,13 +1381,16 @@ export type Database = {
           reserved_stock?: number
           selling_price?: number
           sku?: string
+          sold_qty?: number
           updated_at?: string
         }
         Update: {
           available_stock?: never
           barcode?: string
+          batch_number?: string | null
           created_at?: string
           current_stock?: number
+          expiry_date?: string | null
           id?: string
           market_id?: string
           max_stock?: number
@@ -1321,6 +1401,7 @@ export type Database = {
           reserved_stock?: number
           selling_price?: number
           sku?: string
+          sold_qty?: number
           updated_at?: string
         }
         Relationships: [

@@ -9,10 +9,21 @@ export type CatalogItemRow = {
   id: string;
   name: string;
   category: string;
+  subcategory: string | null;
+  brand: string | null;
+  sku: string | null;
+  barcode: string | null;
+  gst_percent: number;
+  is_active: boolean;
+  market_id: string | null;
   price: number;
   mrp: number | null;
   unit: string;
   stock: number;
+  reserved_stock: number;
+  sold_qty: number;
+  batch_number: string | null;
+  low_stock_threshold: number;
   emoji: string;
   image: string | null;
   images: string[] | null;
@@ -22,6 +33,7 @@ export type CatalogItemRow = {
   expiry_date: string | null;
   seller_id: string | null;
   seller_name: string | null;
+  updated_at?: string;
 };
 
 const str = (v: unknown, max = 500): string => String(v ?? "").trim().slice(0, max);
@@ -121,7 +133,7 @@ export const listCatalogItemsFn = createServerFn({ method: "GET" }).handler(asyn
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("catalog_items")
-    .select("id, name, category, price, mrp, unit, stock, emoji, image, images, description, source, max_per_order, expiry_date, seller_id, seller_name")
+    .select("id, name, category, subcategory, brand, sku, barcode, gst_percent, is_active, market_id, price, mrp, unit, stock, reserved_stock, sold_qty, batch_number, low_stock_threshold, emoji, image, images, description, source, max_per_order, expiry_date, seller_id, seller_name, updated_at")
     .eq("is_deleted", false)
     .order("created_at", { ascending: true });
   if (error) {
@@ -144,7 +156,10 @@ export const listCatalogItemsFn = createServerFn({ method: "GET" }).handler(asyn
 export const upsertCatalogItemFn = createServerFn({ method: "POST" })
   .inputValidator((data: {
     supplierToken?: string; adminToken?: string;
-    id?: string; name?: string; category?: string; price?: number; mrp?: number;
+    id?: string; name?: string; category?: string; subcategory?: string | null; brand?: string | null;
+    sku?: string | null; barcode?: string | null; gstPercent?: number; isActive?: boolean;
+    marketId?: string | null; batchNumber?: string | null; lowStockThreshold?: number;
+    price?: number; mrp?: number;
     unit?: string; stock?: number; emoji?: string; image?: string; images?: string[]; description?: string;
     maxPerOrder?: number | null; expiryDate?: string | null;
   }) => ({
@@ -153,6 +168,15 @@ export const upsertCatalogItemFn = createServerFn({ method: "POST" })
     id: str(data?.id, 80),
     name: str(data?.name, 200),
     category: str(data?.category, 80),
+    subcategory: data?.subcategory ? str(data.subcategory, 80) : null,
+    brand: data?.brand ? str(data.brand, 100) : null,
+    sku: data?.sku ? str(data.sku, 60) : null,
+    barcode: data?.barcode ? str(data.barcode, 60) : null,
+    gstPercent: Math.max(0, Math.min(28, num(data?.gstPercent))),
+    isActive: data?.isActive === undefined ? true : Boolean(data.isActive),
+    marketId: data?.marketId ? str(data.marketId, 60) : null,
+    batchNumber: data?.batchNumber ? str(data.batchNumber, 60) : null,
+    lowStockThreshold: data?.lowStockThreshold == null ? 5 : Math.max(0, Math.floor(num(data.lowStockThreshold))),
     price: num(data?.price),
     mrp: data?.mrp == null ? null : num(data?.mrp),
     unit: str(data?.unit, 80),
@@ -169,14 +193,35 @@ export const upsertCatalogItemFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const who = await authorize(data.supplierToken, data.adminToken);
     if (!who) throw new Error("Not authorized to edit the catalog");
-    if (!data.id) throw new Error("Item id required");
-    if (!data.name) throw new Error("Item name required");
+    const { validateCatalogProduct } = await import("./catalog-validation");
+    const errMsg = validateCatalogProduct({
+      id: data.id,
+      name: data.name,
+      category: data.category || "snacks",
+      price: data.price,
+      mrp: data.mrp,
+      gstPercent: data.gstPercent,
+      unit: data.unit,
+      stock: data.stock,
+      maxPerOrder: data.maxPerOrder,
+      expiryDate: data.expiryDate,
+    });
+    if (errMsg) throw new Error(errMsg);
     await assertCanTouch(who, data.id, data.category || "snacks");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("catalog_items").upsert({
       id: data.id,
       name: data.name,
       category: data.category || "snacks",
+      subcategory: data.subcategory,
+      brand: data.brand,
+      sku: data.sku,
+      barcode: data.barcode,
+      gst_percent: data.gstPercent,
+      is_active: data.isActive,
+      market_id: data.marketId,
+      batch_number: data.batchNumber,
+      low_stock_threshold: data.lowStockThreshold,
       price: data.price,
       mrp: data.mrp,
       unit: data.unit,
@@ -194,7 +239,11 @@ export const upsertCatalogItemFn = createServerFn({ method: "POST" })
       deleted_at: null,
       deleted_by: null,
     }, { onConflict: "id" });
-    if (error) { console.error("upsert catalog", error); throw new Error("Could not save item"); }
+    if (error) {
+      console.error("upsert catalog", error);
+      if (error.code === "23505") throw new Error("Duplicate SKU or barcode already exists on another active product");
+      throw new Error("Could not save item");
+    }
     await confirmRestockAlerts(data.id, data.stock);
     return { ok: true };
   });
@@ -267,5 +316,25 @@ export const setCatalogStockFn = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin.from("catalog_items").update({ stock: data.stock }).eq("id", data.id);
     if (error) throw new Error("Could not update stock");
     await confirmRestockAlerts(data.id, data.stock);
+    return { ok: true };
+  });
+
+export const setCatalogActiveFn = createServerFn({ method: "POST" })
+  .inputValidator((data: { supplierToken?: string; adminToken?: string; id?: string; isActive?: boolean }) => ({
+    supplierToken: data?.supplierToken ? String(data.supplierToken) : "",
+    adminToken: data?.adminToken ? String(data.adminToken) : "",
+    id: str(data?.id, 80),
+    isActive: Boolean(data?.isActive),
+  }))
+  .handler(async ({ data }) => {
+    const who = await authorize(data.supplierToken, data.adminToken);
+    if (!who) throw new Error("Not authorized");
+    await assertCanTouch(who, data.id);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("catalog_items")
+      .update({ is_active: data.isActive, updated_at: new Date().toISOString() })
+      .eq("id", data.id);
+    if (error) throw new Error("Could not update product status");
     return { ok: true };
   });

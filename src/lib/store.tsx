@@ -29,6 +29,7 @@ import {
   deleteCatalogItemFn,
   setCatalogPriceFn,
   setCatalogStockFn,
+  setCatalogActiveFn,
   type CatalogItemRow,
 } from "./catalog.functions";
 
@@ -636,13 +637,17 @@ export const useWallet = () => {
 
 // ---------------- Catalog (products + inventory editable) ----------------
 type CatalogCtx = {
+  /** Active products visible to customers. */
   products: Product[];
+  /** All non-deleted products (including inactive) for admin and partner management. */
+  allProducts: Product[];
   /** True once the shared server catalog has been fetched at least once. */
   loaded: boolean;
   upsert: (p: Product) => void;
   remove: (id: string) => void;
   setStock: (id: string, stock: number) => void;
   setPrice: (id: string, price: number) => void;
+  setActive: (id: string, isActive: boolean) => void;
 };
 const CatalogContext = createContext<CatalogCtx | null>(null);
 
@@ -656,10 +661,22 @@ function rowToProduct(r: CatalogItemRow): Product {
     id: r.id,
     name: r.name,
     category: r.category,
+    subcategory: r.subcategory ?? undefined,
+    brand: r.brand ?? undefined,
+    sku: r.sku ?? undefined,
+    barcode: r.barcode ?? undefined,
+    gstPercent: r.gst_percent == null ? undefined : Number(r.gst_percent),
+    isActive: r.is_active === undefined ? true : Boolean(r.is_active),
+    marketId: r.market_id ?? undefined,
     price: Number(r.price),
     mrp: r.mrp == null ? undefined : Number(r.mrp),
     unit: r.unit,
     stock: Number(r.stock),
+    reservedStock: r.reserved_stock == null ? 0 : Number(r.reserved_stock),
+    soldQty: r.sold_qty == null ? 0 : Number(r.sold_qty),
+    batchNumber: r.batch_number ?? undefined,
+    lowStockThreshold: r.low_stock_threshold == null ? 5 : Number(r.low_stock_threshold),
+    updatedAt: r.updated_at ?? undefined,
     emoji: r.emoji,
     image: r.image ?? undefined,
     images: Array.isArray(r.images) && r.images.length ? r.images : undefined,
@@ -714,19 +731,26 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     };
   }, [refreshCatalog]);
 
-  const products = useMemo<Product[]>(() => {
-    // The server catalog is the source of truth. A seed product that has been
-    // edited (price / stock / image) exists there too, so its row must WIN over
-    // the bundled seed data — otherwise an out-of-stock item keeps showing as
-    // available for every other shopper.
+  const allProducts = useMemo<Product[]>(() => {
+    // The database catalog (`catalog_items`) is the authoritative source of truth.
+    // Bundled seed images are preserved when a DB row has no custom image yet.
     const serverById = new Map(supplierProducts.map(p => [p.id, p]));
     const removed = new Set(deletedIds);
     const seed = PRODUCTS
       .filter(p => !removed.has(p.id))
-      .map(p => ({ ...p, ...(seedOverrides[p.id] ?? {}), ...(serverById.get(p.id) ?? {}) }));
+      .map(p => {
+        const dbRow = serverById.get(p.id);
+        if (!dbRow) return { ...p, ...(seedOverrides[p.id] ?? {}) };
+        return { ...p, ...dbRow, image: dbRow.image || p.image };
+      });
     const seen = new Set(seed.map(p => p.id));
     return [...seed, ...supplierProducts.filter(p => !seen.has(p.id) && !removed.has(p.id))];
   }, [supplierProducts, seedOverrides, deletedIds]);
+
+  const products = useMemo<Product[]>(
+    () => allProducts.filter(p => p.isActive !== false),
+    [allProducts],
+  );
 
   const tokens = () => ({
     supplierToken: read<string | null>("qk_supplier_token", null) ?? "",
@@ -734,7 +758,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   });
 
   const isSeed = (id: string) => PRODUCTS.some(p => p.id === id);
-  const findProduct = (id: string) => products.find(p => p.id === id);
+  const findProduct = (id: string) => allProducts.find(p => p.id === id);
 
   // Persist a seed product to the shared server catalog so stock/price edits are
   // visible to every customer, not just the browser that made the change.
@@ -743,6 +767,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     void upsertCatalogItemFn({ data: {
       supplierToken, adminToken: at,
       id: p.id, name: p.name, category: p.category, price: p.price,
+      subcategory: p.subcategory ?? null, brand: p.brand ?? null,
+      sku: p.sku ?? null, barcode: p.barcode ?? null,
+      gstPercent: p.gstPercent ?? 0, isActive: p.isActive ?? true,
+      marketId: p.marketId ?? null, batchNumber: p.batchNumber ?? null,
+      lowStockThreshold: p.lowStockThreshold ?? 5,
       mrp: p.mrp, unit: p.unit, stock: p.stock, emoji: p.emoji,
       image: p.image, images: p.images ?? [], description: p.description, maxPerOrder: p.maxPerOrder ?? null,
       expiryDate: p.expiryDate ?? null,
@@ -751,6 +780,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 
   const value: CatalogCtx = {
     products,
+    allProducts,
     loaded: catalogLoaded,
     upsert: (p) => {
       // Optimistic update
@@ -797,6 +827,17 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       if (isSeed(id) && base) { pushToServer({ ...base, price }); return; }
       const { supplierToken, adminToken } = tokens();
       void setCatalogPriceFn({ data: { supplierToken, adminToken, id, price } })
+        .then(refreshCatalog).catch(() => {});
+    },
+    setActive: (id, isActive) => {
+      setSupplierProducts(prev => {
+        const i = prev.findIndex(x => x.id === id);
+        if (i !== -1) { const next = [...prev]; next[i] = { ...next[i], isActive }; return next; }
+        const base = findProduct(id);
+        return base ? [...prev, { ...base, isActive }] : prev;
+      });
+      const { supplierToken, adminToken } = tokens();
+      void setCatalogActiveFn({ data: { supplierToken, adminToken, id, isActive } })
         .then(refreshCatalog).catch(() => {});
     },
   };

@@ -37,10 +37,22 @@ export type Product = {
   id: string;
   name: string;
   category: string;
+  subcategory?: string;
+  brand?: string;
+  sku?: string;
+  barcode?: string;
+  gstPercent?: number;
+  isActive?: boolean;
+  marketId?: string;
   price: number; // INR
   mrp?: number;
   unit: string;
   stock: number;
+  reservedStock?: number;
+  soldQty?: number;
+  batchNumber?: string;
+  lowStockThreshold?: number;
+  updatedAt?: string;
   emoji: string;
   image?: string;
   /** Extra gallery images; `image` stays the cover. Shown as a swipeable gallery on the product page. */

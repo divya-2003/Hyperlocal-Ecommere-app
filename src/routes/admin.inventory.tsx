@@ -1,18 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Search, X, Plus, Pencil } from "lucide-react";
+import { Search, X, Plus, Pencil, Download } from "lucide-react";
 import { useCatalog } from "@/lib/store";
 import { CATEGORIES, formatINR, type Product } from "@/lib/data";
 import { ItemEditor } from "@/components/ItemEditor";
 import { toast } from "sonner";
 import { filterInventory, type StockFilter } from "@/lib/inventory-filter";
+import { availableStockOf } from "@/lib/catalog-validation";
+import { buildCsv, downloadCsv } from "@/lib/csv";
 
 export const Route = createFileRoute("/admin/inventory")({ component: InventoryAdmin });
 
 const EMPTY: Product = { id: "", name: "", category: CATEGORIES[0]?.slug ?? "snacks", price: 0, unit: "", stock: 0, emoji: "🛒", description: "" };
 
 function InventoryAdmin() {
-  const { products: allProducts, setPrice, setStock, upsert } = useCatalog();
+  const { allProducts, setPrice, setStock, setActive, upsert } = useCatalog();
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<Product | null>(null);
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
@@ -34,6 +36,27 @@ function InventoryAdmin() {
   }), [allProducts]);
   const filtersOn = !!q || stockFilter !== "all" || !!minStock || !!maxStock;
 
+  const exportCsv = () => {
+    const csv = buildCsv(products, [
+      { key: "id", label: "product_id", get: r => r.id },
+      { key: "name", label: "product_name", get: r => r.name },
+      { key: "brand", label: "brand", get: r => r.brand ?? "" },
+      { key: "category", label: "category", get: r => r.category },
+      { key: "sku", label: "sku", get: r => r.sku ?? "" },
+      { key: "barcode", label: "barcode", get: r => r.barcode ?? "" },
+      { key: "price", label: "selling_price", get: r => r.price },
+      { key: "mrp", label: "mrp", get: r => r.mrp ?? "" },
+      { key: "gst", label: "gst_percent", get: r => r.gstPercent ?? 0 },
+      { key: "stock", label: "current_stock", get: r => r.stock },
+      { key: "reserved", label: "reserved_stock", get: r => r.reservedStock ?? 0 },
+      { key: "available", label: "available_stock", get: r => availableStockOf(r.stock, r.reservedStock ?? 0) },
+      { key: "sold", label: "sold_qty", get: r => r.soldQty ?? 0 },
+      { key: "active", label: "is_active", get: r => r.isActive !== false },
+      { key: "expiry", label: "expiry_date", get: r => r.expiryDate ?? "" },
+    ]);
+    downloadCsv(`kartogo-catalogue-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -41,12 +64,17 @@ function InventoryAdmin() {
           <h1 className="font-display text-3xl font-bold">Inventory & prices</h1>
           <p className="text-sm text-muted-foreground">Quick edit — changes save instantly.</p>
         </div>
-        <button
-          onClick={() => setEditing({ ...EMPTY, id: `p${Date.now()}` })}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90"
-        >
-          <Plus className="h-4 w-4" /> New item
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button onClick={exportCsv} className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold hover:bg-secondary">
+            <Download className="h-4 w-4" /> Export CSV
+          </button>
+          <button
+            onClick={() => setEditing({ ...EMPTY, id: `p${Date.now()}` })}
+            className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="h-4 w-4" /> New item
+          </button>
+        </div>
       </div>
 
       {/* Search */}
@@ -124,12 +152,15 @@ function InventoryAdmin() {
       <div className="hidden overflow-hidden rounded-2xl border border-border bg-card md:block">
         <table className="w-full text-sm">
           <thead className="bg-secondary text-left text-xs uppercase tracking-wider text-muted-foreground">
-            <tr><th className="p-3">Product</th><th className="p-3">Category</th><th className="p-3 w-32">Price (₹)</th><th className="p-3 w-32">Stock</th><th className="p-3">Status</th><th className="p-3"></th></tr>
+            <tr><th className="p-3">Product</th><th className="p-3">Category</th><th className="p-3 w-28">Price (₹)</th><th className="p-3 w-28">Stock</th><th className="p-3">Avail / Res / Sold</th><th className="p-3">Status</th><th className="p-3"></th></tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {products.map(p => (
+            {products.map(p => {
+              const avail = availableStockOf(p.stock, p.reservedStock ?? 0);
+              const active = p.isActive !== false;
+              return (
               <tr key={p.id} className="hover:bg-secondary/50">
-                <td className="p-3"><div className="flex items-center gap-2">{p.image ? <img src={p.image} alt={p.name} loading="lazy" className="h-10 w-10 rounded-lg object-cover" /> : <span className="text-xl">{p.emoji}</span>}<div><div className="font-semibold">{p.name}</div><div className="text-xs text-muted-foreground">{p.unit}</div></div></div></td>
+                <td className="p-3"><div className="flex items-center gap-2">{p.image ? <img src={p.image} alt={p.name} loading="lazy" className="h-10 w-10 rounded-lg object-cover" /> : <span className="text-xl">{p.emoji}</span>}<div><div className="font-semibold">{p.name}</div><div className="text-xs text-muted-foreground">{p.unit}{p.brand ? ` · ${p.brand}` : ""}{p.sku ? ` · ${p.sku}` : ""}</div></div></div></td>
                 <td className="p-3 text-xs">{CATEGORIES.find(c => c.slug === p.category)?.name ?? p.category}</td>
                 <td className="p-3">
                   <input type="number" defaultValue={p.price} onBlur={(e) => { const v = Number(e.target.value); if (v !== p.price) { setPrice(p.id, v); toast.success(`${p.name} → ${formatINR(v)}`); } }} className="w-24 rounded-md border border-input bg-background px-2 py-1 outline-none focus:ring-2 focus:ring-ring" />
@@ -137,11 +168,17 @@ function InventoryAdmin() {
                 <td className="p-3">
                   <input type="number" defaultValue={p.stock} onBlur={(e) => { const v = Number(e.target.value); if (v !== p.stock) { setStock(p.id, v); toast.success(`${p.name} stock → ${v}`); } }} className="w-24 rounded-md border border-input bg-background px-2 py-1 outline-none focus:ring-2 focus:ring-ring" />
                 </td>
-                <td className="p-3"><span className={`rounded-md px-2 py-0.5 text-xs font-bold ${p.stock === 0 ? "bg-destructive/15 text-destructive" : p.stock <= 5 ? "bg-saffron/30" : "bg-primary/10 text-primary"}`}>{p.stock === 0 ? "Out" : p.stock <= 5 ? "Low" : "OK"}</span></td>
+                <td className="p-3 text-xs font-medium">{avail} / {p.reservedStock ?? 0} / {p.soldQty ?? 0}</td>
+                <td className="p-3">
+                  <div className="flex items-center gap-1.5">
+                    <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${avail === 0 ? "bg-destructive/15 text-destructive" : avail <= (p.lowStockThreshold ?? 5) ? "bg-saffron/30" : "bg-primary/10 text-primary"}`}>{avail === 0 ? "Out" : avail <= (p.lowStockThreshold ?? 5) ? "Low" : "OK"}</span>
+                    <button type="button" onClick={() => { setActive(p.id, !active); toast.success(`${p.name} ${!active ? "activated" : "deactivated"}`); }} className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${active ? "border-border text-muted-foreground hover:bg-secondary" : "border-destructive/40 bg-destructive/10 text-destructive"}`}>{active ? "Active" : "Paused"}</button>
+                  </div>
+                </td>
                 <td className="p-3 text-right"><button onClick={() => setEditing(p)} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs hover:bg-secondary"><Pencil className="h-3 w-3" /> Edit</button></td>
-
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

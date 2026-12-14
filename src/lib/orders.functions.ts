@@ -94,7 +94,7 @@ export const placeOrderFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { verifyCustomerToken } = await import("./auth-tokens.server");
-    const { CATALOG } = await import("./server-catalog.server");
+    const { resolveOrderCatalog } = await import("./server-catalog.server");
     const { deliveryFee } = await import("./promo");
     const { loadSurgeConfig } = await import("./surge.functions");
 
@@ -114,8 +114,9 @@ export const placeOrderFn = createServerFn({ method: "POST" })
     }
 
 
+    const dbCatalog = await resolveOrderCatalog(data.items.map((i) => i.productId));
     const items = data.items.map((i) => {
-      const p = CATALOG[i.productId];
+      const p = dbCatalog[i.productId];
       if (!p) throw new Error("One of the items is no longer available");
       return { productId: i.productId, name: p.name, qty: i.qty, price: p.price };
     });

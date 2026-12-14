@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Boxes, RefreshCw, Plus, AlertTriangle, PackageX, IndianRupee, Radio, Bell } from "lucide-react";
-import { useAuth } from "@/lib/store";
-import { PRODUCTS } from "@/lib/data";
+import { Boxes, RefreshCw, Plus, AlertTriangle, PackageX, IndianRupee, Radio, Bell, Download, Upload } from "lucide-react";
+import { useAuth, useCatalog } from "@/lib/store";
+import { buildCsv, downloadCsv } from "@/lib/csv";
 import {
   listInventoryFn, upsertInventoryItemFn, adjustStockFn, inventoryDashboardFn,
   listInventoryAlertsFn, listInventoryTransactionsFn, listInventoryNotificationsFn,
-  markInventoryNotificationsReadFn, type InventoryRow,
+  markInventoryNotificationsReadFn, importInventoryCsvFn, type InventoryRow,
 } from "@/lib/inventory.functions";
 
 export const Route = createFileRoute("/admin/wims")({
@@ -38,10 +38,12 @@ const TONE: Record<string, string> = {
 const emptyForm = {
   marketId: "", productId: "", productName: "", sku: "", barcode: "",
   currentStock: 0, minStock: 5, maxStock: 100, reorderLevel: 10, sellingPrice: 0, costPrice: 0,
+  batchNumber: "", expiryDate: "",
 };
 
 function WimsPage() {
   const { adminToken } = useAuth();
+  const { allProducts } = useCatalog();
   const [rows, setRows] = useState<InventoryRow[]>([]);
   const [markets, setMarkets] = useState<Market[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -86,8 +88,41 @@ function WimsPage() {
     return () => { setLive(false); clearInterval(t); };
   }, [load]);
 
-  const productOptions = useMemo(() => PRODUCTS.map((p) => ({ id: p.id, name: p.name, price: p.price })), []);
+  const productOptions = useMemo(() => allProducts.map((p) => ({ id: p.id, name: p.name, price: p.price })), [allProducts]);
   const unread = notifs.filter((n) => !n.read).length;
+
+  const exportCsv = () => {
+    const csv = buildCsv(rows, [
+      { key: "store", label: "store", get: r => r.market_name ?? "" },
+      { key: "product_id", label: "product_id", get: r => r.product_id },
+      { key: "product_name", label: "product_name", get: r => r.product_name },
+      { key: "sku", label: "sku", get: r => r.sku },
+      { key: "barcode", label: "barcode", get: r => r.barcode },
+      { key: "current_stock", label: "current_stock", get: r => r.current_stock },
+      { key: "reserved_stock", label: "reserved_stock", get: r => r.reserved_stock },
+      { key: "available_stock", label: "available_stock", get: r => r.available_stock },
+      { key: "sold_qty", label: "sold_qty", get: r => r.sold_qty ?? 0 },
+      { key: "reorder_level", label: "reorder_level", get: r => r.reorder_level },
+      { key: "selling_price", label: "selling_price", get: r => r.selling_price },
+      { key: "batch_number", label: "batch_number", get: r => r.batch_number ?? "" },
+      { key: "expiry_date", label: "expiry_date", get: r => r.expiry_date ?? "" },
+    ]);
+    downloadCsv(`kartogo-warehouse-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+  };
+
+  const handleCsvFile = async (file: File | undefined) => {
+    if (!file || !adminToken) return;
+    const targetMarket = marketFilter || markets[0]?.id || "";
+    if (!targetMarket) { toast.error("Select a store filter first"); return; }
+    try {
+      const csvText = await file.text();
+      const res = await importInventoryCsvFn({ data: { adminToken, marketId: targetMarket, csvText } });
+      toast.success(`Imported ${res.imported} item${res.imported === 1 ? "" : "s"}${res.skipped.length ? ` (${res.skipped.length} skipped)` : ""}`);
+      void load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "CSV import failed");
+    }
+  };
 
   const save = async () => {
     if (!adminToken) return;
@@ -119,6 +154,7 @@ function WimsPage() {
     { label: "Available", value: stats.availableProducts, tone: "healthy" },
     { label: "Low stock", value: stats.lowStock, tone: "low" },
     { label: "Out of stock", value: stats.outOfStock, tone: "critical" },
+    { label: "Expiring ≤14d", value: stats.expiringSoon ?? 0, tone: (stats.expiringSoon ?? 0) > 0 ? "low" : "healthy" },
     { label: "Today's orders", value: stats.todaysOrders, tone: "healthy" },
     { label: "Today's sales", value: `₹${Math.round(stats.todaysSales)}`, tone: "healthy" },
     { label: "Inventory value", value: `₹${stats.inventoryValue}`, tone: "healthy" },
@@ -137,6 +173,13 @@ function WimsPage() {
           <Radio className="h-3.5 w-3.5" /> {live ? "Live" : "Connecting…"}
         </span>
         <div className="ml-auto flex items-center gap-2">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-bold hover:bg-secondary">
+            <Upload className="h-4 w-4" /> Import CSV
+            <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { void handleCsvFile(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+          <button onClick={exportCsv} className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-bold hover:bg-secondary">
+            <Download className="h-4 w-4" /> Export CSV
+          </button>
           <button onClick={() => setShowForm((v) => !v)} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
             <Plus className="h-4 w-4" /> Add / update stock
           </button>
@@ -195,6 +238,12 @@ function WimsPage() {
                 <input type="number" min={0} value={Number(form[key])} onChange={(e) => setForm({ ...form, [key]: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />
               </label>
             ))}
+            <label className="text-xs font-semibold">Batch number
+              <input value={form.batchNumber} onChange={(e) => setForm({ ...form, batchNumber: e.target.value })} placeholder="Optional" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+            </label>
+            <label className="text-xs font-semibold">Expiry date
+              <input type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+            </label>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <button onClick={() => void save()} className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Save record</button>

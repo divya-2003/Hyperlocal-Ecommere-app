@@ -6,6 +6,7 @@ import type { Product } from "@/lib/data";
 import { MultiImagePicker } from "@/components/ImagePicker";
 import { guessCategory } from "@/lib/category-guess";
 import { suggestCategoryFn } from "@/lib/category.functions";
+import { validateCatalogProduct } from "@/lib/catalog-validation";
 
 function readToken(key: string): string | undefined {
   try {
@@ -85,6 +86,19 @@ export function ItemEditor({
 
   const save = () => {
     if (!p.name.trim() || !p.unit.trim()) { toast.error("Name & unit required"); return; }
+    const vErr = validateCatalogProduct({
+      id: p.id || `p${Date.now()}`,
+      name: p.name,
+      category: p.category,
+      price: p.price,
+      mrp: p.mrp,
+      gstPercent: p.gstPercent,
+      unit: p.unit,
+      stock: p.stock,
+      maxPerOrder: p.maxPerOrder,
+      expiryDate: noExpiry ? null : p.expiryDate,
+    }, today);
+    if (vErr) { toast.error(vErr); return; }
     if (requireDetails) {
       if (p.description.trim().length < 10) { toast.error("Add a product description (at least 10 characters)"); return; }
       if (!(p.images?.length || p.image)) { toast.error("Add at least one product photo"); return; }
@@ -135,11 +149,31 @@ export function ItemEditor({
             )}
           </div>
           <input value={p.unit} onChange={(e) => setP({ ...p, unit: e.target.value })} placeholder="Unit (e.g. 250g jar)" className="rounded-lg border border-input bg-background px-3 py-2 outline-none" />
+          <div className="grid grid-cols-2 gap-3">
+            <input value={p.brand ?? ""} onChange={(e) => setP({ ...p, brand: e.target.value || undefined })} placeholder="Brand (optional)" className="rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none" />
+            <input value={p.subcategory ?? ""} onChange={(e) => setP({ ...p, subcategory: e.target.value || undefined })} placeholder="Subcategory (optional)" className="rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <input value={p.sku ?? ""} onChange={(e) => setP({ ...p, sku: e.target.value || undefined })} placeholder="SKU (unique)" className="rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none" />
+            <input value={p.barcode ?? ""} onChange={(e) => setP({ ...p, barcode: e.target.value || undefined })} placeholder="Barcode (unique)" className="rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none" />
+          </div>
           <div className="grid grid-cols-3 gap-3">
             <NumField label="Price ₹" value={p.price} onChange={(v) => setP({ ...p, price: v })} />
             <NumField label="MRP ₹" value={p.mrp ?? 0} onChange={(v) => setP({ ...p, mrp: v })} />
             <NumField label="Stock" value={p.stock} onChange={(v) => setP({ ...p, stock: v })} />
           </div>
+          <div className="grid grid-cols-3 gap-3">
+            <NumField label="GST %" value={p.gstPercent ?? 0} onChange={(v) => setP({ ...p, gstPercent: v })} />
+            <NumField label="Low-stock alert" value={p.lowStockThreshold ?? 5} onChange={(v) => setP({ ...p, lowStockThreshold: v })} />
+            <label className="block">
+              <div className="mb-1 text-xs font-semibold text-muted-foreground">Batch no.</div>
+              <input value={p.batchNumber ?? ""} onChange={(e) => setP({ ...p, batchNumber: e.target.value || undefined })} placeholder="Optional" className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none" />
+            </label>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={p.isActive !== false} onChange={(e) => setP({ ...p, isActive: e.target.checked })} />
+            Active and visible to customers when in stock
+          </label>
           <label className="block">
             <div className="mb-1 text-xs font-semibold text-muted-foreground">Max per customer / order (0 = no limit)</div>
             <input
