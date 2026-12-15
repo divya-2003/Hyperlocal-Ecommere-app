@@ -3884,9 +3884,59 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      catalog_stock_projection: {
+        Row: {
+          available_stock: number | null
+          category: string | null
+          id: string | null
+          is_active: boolean | null
+          is_deleted: boolean | null
+          name: string | null
+          physical_stock: number | null
+          price: number | null
+          reserved_stock: number | null
+          sold_qty: number | null
+          warehouse_tracked: boolean | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
+      adjust_inventory_stock: {
+        Args: {
+          p_actor: string
+          p_delta: number
+          p_id: string
+          p_reason: string
+        }
+        Returns: {
+          available_stock: number | null
+          barcode: string
+          batch_number: string | null
+          created_at: string
+          current_stock: number
+          expiry_date: string | null
+          id: string
+          market_id: string
+          max_stock: number
+          min_stock: number
+          product_id: string
+          product_name: string
+          reorder_level: number
+          reserved_stock: number
+          selling_price: number
+          sku: string
+          sold_qty: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "inventory_items"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       adjust_wallet: {
         Args: {
           p_amount: number

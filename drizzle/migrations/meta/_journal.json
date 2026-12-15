@@ -120,6 +120,20 @@
       "when": 1797263849274,
       "tag": "0016_catalogue_and_inventory_upgrade",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797302077890,
+      "tag": "0017_atomic_stock_lifecycle_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797302151569,
+      "tag": "0018_catalog_stock_projection_and_adjustments",
+      "breakpoints": true
     }
   ]
 }
