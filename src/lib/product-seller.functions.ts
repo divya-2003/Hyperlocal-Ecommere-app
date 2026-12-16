@@ -17,14 +17,13 @@ export const getProductSellerFn = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<ProductSeller | null> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { SUPPLIERS } = await import("./suppliers");
-    const { PRODUCTS } = await import("./data");
     const { data: row } = await supabaseAdmin
       .from("catalog_items")
       .select("category, seller_id, seller_name, is_deleted")
       .eq("id", data.productId)
       .maybeSingle();
     if (row?.is_deleted) return null;
-    const category = row?.category ?? PRODUCTS.find(p => p.id === data.productId)?.category;
+    const category = row?.category;
     if (!category) return null;
     const owner = (row?.seller_id && SUPPLIERS.find(s => s.id === row.seller_id))
       || SUPPLIERS.find(s => s.categories.includes(category));

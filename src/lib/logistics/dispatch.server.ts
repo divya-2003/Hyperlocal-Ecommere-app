@@ -165,7 +165,7 @@ export async function acceptOffer(orderId: string, driverId: string) {
     .limit(1);
   if (!offers?.length) throw new Error("This delivery is no longer available");
   const { dispatchReadyTrip } = await import("./trips.server");
-  const result = await dispatchReadyTrip(orderId, driverId);
+  const result = await dispatchReadyTrip(orderId, driverId, true);
   if (!result.ok) throw new Error("This delivery is no longer available");
   return { ok: true as const };
 }
@@ -173,14 +173,14 @@ export async function acceptOffer(orderId: string, driverId: string) {
 /** Phase 4 — rider rejects; roll straight to the next nearest. */
 export async function rejectOffer(orderId: string, driverId: string, reason = "declined") {
   const supabaseAdmin = await db();
-  await supabaseAdmin
+  const { data: changed, error } = await supabaseAdmin
     .from("delivery_assignments")
     .update({ status: "REJECTED", responded_at: new Date().toISOString(), reason })
     .eq("order_id", orderId)
     .eq("driver_id", driverId)
-    .eq("status", "OFFERED");
+    .eq("status", "OFFERED").select("id");
+  if (error || !changed?.length) throw new Error("This offer is no longer available");
   await logEvent(orderId, "driver_rejected", { reason }, driverId, `driver:${driverId}`);
-  await setStatus(driverId, "AVAILABLE", { orderId: null });
   return offerOrder(orderId);
 }
 

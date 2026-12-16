@@ -7,7 +7,6 @@
 // tables. All access happens through the service-role client inside server
 // functions, so a browser can never read another shopper's behaviour.
 
-import { PRODUCT_CATEGORY, CATALOG } from "./server-catalog.server";
 
 export type RecommendationType =
   | "REPLENISHMENT"
@@ -93,25 +92,14 @@ export type CatalogInfo = { name: string; category: string; stock: number; avail
 
 export async function loadCatalog(): Promise<Map<string, CatalogInfo>> {
   const map = new Map<string, CatalogInfo>();
-  // Bundled seed products: assume available; the client filters on live stock.
-  for (const [id, entry] of Object.entries(CATALOG)) {
-    map.set(id, { name: entry.name, category: PRODUCT_CATEGORY[id] ?? "", stock: 1, available: true });
+  const db = await admin();
+  const { data, error } = await db.from("catalog_stock_projection").select("id,name,category,available_stock,is_deleted,is_active");
+  if (error) throw error;
+  for (const row of data ?? []) {
+    if (row.is_deleted || !row.is_active) continue;
+    const stock = Number(row.available_stock ?? 0);
+    map.set(String(row.id), { name: String(row.name), category: String(row.category), stock, available: stock>0 });
   }
-  try {
-    const db = await admin();
-    const { data } = await db.from("catalog_items").select("id, name, category, stock, is_deleted");
-    for (const row of data ?? []) {
-      const deleted = Boolean((row as { is_deleted?: boolean }).is_deleted);
-      const stock = Number((row as { stock?: number }).stock ?? 0);
-      if (deleted) { map.delete(row.id as string); continue; }
-      map.set(row.id as string, {
-        name: String(row.name ?? ""),
-        category: String(row.category ?? ""),
-        stock,
-        available: stock > 0,
-      });
-    }
-  } catch { /* seed-only fallback */ }
   return map;
 }
 

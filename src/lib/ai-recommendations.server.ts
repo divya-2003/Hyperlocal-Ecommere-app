@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { PRODUCTS } from "./data";
 import { aiObject } from "./ai-responses.server";
 import { AI_RECOMMENDATION_CACHE_MS, AI_RECOMMENDATION_LIMIT, availableRecommendationProduct, validRecommendationIds } from "./ai-recommendations.shared";
 
@@ -11,12 +10,15 @@ const inFlight = new Map<string, Promise<Result>>();
 
 async function loadCatalog(): Promise<CatalogLine[]> {
   const { data: rows, error } = await supabaseAdmin.from("catalog_items")
-    .select("id, name, category, price, description, stock, is_deleted, expiry_date");
+    .select("id, name, category, price, description, stock, reserved_stock, is_active, is_deleted, expiry_date");
   if (error) throw error; // Never generate against stale fallback stock after a read failure.
-  const byId = new Map<string, CatalogLine>(PRODUCTS.map(p => [p.id, { ...p }]));
+  const byId = new Map<string, CatalogLine>();
+  const { data: stock, error: stockError } = await supabaseAdmin.from("catalog_stock_projection").select("id,available_stock");
+  if (stockError) throw stockError;
+  const quantities = new Map((stock ?? []).map(r => [r.id, Number(r.available_stock)]));
   for (const r of rows ?? []) {
-    if (r.is_deleted) { byId.delete(r.id); continue; }
-    byId.set(r.id, { id: r.id, name: r.name, category: r.category, price: Number(r.price), description: r.description, stock: Number(r.stock ?? 0), expiryDate: r.expiry_date });
+    if (r.is_deleted || !r.is_active) { byId.delete(r.id); continue; }
+    byId.set(r.id, { id: r.id, name: r.name, category: r.category, price: Number(r.price), description: r.description, stock: quantities.get(r.id) ?? 0, expiryDate: r.expiry_date });
   }
   return [...byId.values()];
 }

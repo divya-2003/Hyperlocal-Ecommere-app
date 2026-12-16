@@ -136,7 +136,7 @@ export async function setStatus(
 
 export type LocationPingResult = {
   accepted: boolean;
-  reason?: "no_movement" | "invalid" | "unknown_driver";
+  reason?: "no_movement" | "invalid" | "unknown_driver" | "not_tracking";
   movedMeters?: number;
   /** Set when this ping crossed a 50 m arrival geofence. */
   geofence?: "ARRIVED_AT_STORE" | "ARRIVED_AT_CUSTOMER";
@@ -156,6 +156,8 @@ export async function recordLocation(
   const supabaseAdmin = await db();
   const partner = await getPartner(driverId);
   if (!partner) return { accepted: false, reason: "unknown_driver" };
+  const { shouldTrackDriver } = await import("./duty");
+  if (!partner.online || !shouldTrackDriver(partner.status)) return { accepted: false, reason: "not_tracking" };
 
   const moved = partner.location ? haversineMeters(partner.location, point) : Infinity;
   const now = new Date().toISOString();
@@ -178,7 +180,7 @@ export async function recordLocation(
     })
     .eq("driver_id", driverId);
 
-  await supabaseAdmin.from("driver_locations").insert({
+  if (meta.orderId ?? partner.activeOrderId) await supabaseAdmin.from("driver_locations").insert({
     driver_id: driverId,
     latitude: point.lat,
     longitude: point.lng,

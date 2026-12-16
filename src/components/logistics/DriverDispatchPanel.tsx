@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Bike, Clock, MapPin, Wifi, WifiOff, Coffee } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { shouldTrackDriver } from "@/lib/logistics/duty";
 import { useDriverLocation } from "@/hooks/use-driver-location";
 import { useCountdown, useDriverDispatch } from "@/hooks/use-dispatch";
 import { setDriverStatusFn, respondToOfferFn } from "@/lib/logistics.functions";
@@ -26,7 +27,7 @@ export function DriverDispatchPanel({ token, onAssigned }: Props) {
   const { offer, partner, trip, refresh } = useDriverDispatch(token, true);
   const status: DriverStatus = partner?.status ?? "OFFLINE";
   const online = status !== "OFFLINE";
-  const gps = useDriverLocation({ token, enabled: online });
+  const gps = useDriverLocation({ token, enabled: shouldTrackDriver(status) });
   const secondsLeft = useCountdown(offer?.expiresAt);
 
   async function changeStatus(next: DriverStatus) {
@@ -73,10 +74,10 @@ export function DriverDispatchPanel({ token, onAssigned }: Props) {
         <div className="ml-auto flex items-center gap-2">
           {online ? (
             <>
-              <Button size="sm" variant="outline" disabled={busy || !!trip} onClick={() => changeStatus("BREAK")}>
+              <Button size="sm" variant="outline" disabled={busy || !!trip || !!partner?.activeOrderId} onClick={() => changeStatus("BREAK")}>
                 <Coffee className="mr-1 h-4 w-4" /> Break
               </Button>
-              <Button size="sm" variant="destructive" disabled={busy || !!trip} onClick={() => changeStatus("OFFLINE")}>
+              <Button size="sm" variant="destructive" disabled={busy || !!trip || !!partner?.activeOrderId} onClick={() => changeStatus("OFFLINE")}>
                 Go offline
               </Button>
             </>

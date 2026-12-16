@@ -30,7 +30,8 @@ export const suggestSubstitutionFn = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { toSubstitution } = await import("./substitutions.server");
     const { findSupplierById } = await import("./suppliers");
-    const { PRODUCT_CATEGORY } = await import("./server-catalog.server");
+    const { resolveProductCategories } = await import("./server-catalog.server");
+    const PRODUCT_CATEGORY = await resolveProductCategories();
 
     // The supplier may only propose a replacement for one of THEIR items in an
     // order that is still being prepared. The original item's name, quantity

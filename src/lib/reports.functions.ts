@@ -144,7 +144,7 @@ export const getSalesDatasetFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await (await import("./admin-session.server")).requireActiveAdmin(data.adminToken);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { CATALOG, PRODUCT_CATEGORY } = await import("./server-catalog.server");
+    const { CATALOG, PRODUCT_CATEGORY } = await (await import("./server-catalog.server")).resolveCatalogReferences();
 
     const namesById: Record<string, string> = {};
     const catById: Record<string, string> = {};
@@ -269,7 +269,7 @@ export const getDailySummaryFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await (await import("./admin-session.server")).requireActiveAdmin(data.adminToken);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { CATALOG, PRODUCT_CATEGORY } = await import("./server-catalog.server");
+    const { CATALOG, PRODUCT_CATEGORY } = await (await import("./server-catalog.server")).resolveCatalogReferences();
 
     const catById: Record<string, string> = {};
     for (const pid of Object.keys(CATALOG)) catById[pid] = PRODUCT_CATEGORY[pid] ?? "";
@@ -366,7 +366,7 @@ export const getProductAnalyticsFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await (await import("./admin-session.server")).requireActiveAdmin(data.adminToken);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { CATALOG, PRODUCT_CATEGORY } = await import("./server-catalog.server");
+    const { CATALOG, PRODUCT_CATEGORY } = await (await import("./server-catalog.server")).resolveCatalogReferences();
 
     const [ordersRes, catalogRes, invRes] = await Promise.all([
       supabaseAdmin.from("app_orders").select("id, created_at, status, items").neq("status", "cancelled"),
@@ -452,7 +452,7 @@ export const getVendorReportFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await (await import("./admin-session.server")).requireActiveAdmin(data.adminToken);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { CATALOG, PRODUCT_CATEGORY } = await import("./server-catalog.server");
+    const { CATALOG, PRODUCT_CATEGORY } = await (await import("./server-catalog.server")).resolveCatalogReferences();
     const catById: Record<string, string> = {};
     for (const pid of Object.keys(CATALOG)) catById[pid] = PRODUCT_CATEGORY[pid] ?? "";
 

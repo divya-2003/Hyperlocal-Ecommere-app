@@ -66,12 +66,17 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
   });
   const latest = useRef<GeolocationPosition | null>(null);
   const lastSent = useRef<GeoPoint | null>(null);
+  const sending = useRef(false);
   // Offline buffer: pings taken while the network is down are replayed in
   // order the moment connectivity returns, so the trail has no holes.
   const queue = useRef<QueuedPing[]>(readQueue());
 
   useEffect(() => {
-    if (!enabled || !token) return;
+    if (!enabled || !token) {
+      latest.current = null;
+      lastSent.current = null;
+      return;
+    }
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setState((s) => ({ ...s, permission: "unsupported" }));
       return;
@@ -101,11 +106,14 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
     );
 
     const timer = setInterval(async () => {
+      if (sending.current) return;
+      sending.current = true;
+      try {
       const pos = latest.current;
       if (pos) {
         const point = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         const moved = !lastSent.current || haversineMeters(lastSent.current, point) >= GPS_MIN_MOVE_METERS;
-        if (moved) {
+        if (moved || queue.current.length === 0) {
           queue.current.push({
             lat: point.lat,
             lng: point.lng,
@@ -133,7 +141,7 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
             },
           });
           queue.current.shift();
-          if (res?.accepted) {
+          if (res?.accepted || res?.reason === "no_movement") {
             lastSent.current = { lat: ping.lat, lng: ping.lng };
             setState((s) => ({ ...s, lastSentAt: Date.now(), error: null }));
           }
@@ -148,6 +156,7 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
 
       writeQueue(queue.current);
       setState((s) => (s.queued === queue.current.length ? s : { ...s, queued: queue.current.length }));
+      } finally { sending.current = false; }
     }, GPS_INTERVAL_MS);
 
     return () => {

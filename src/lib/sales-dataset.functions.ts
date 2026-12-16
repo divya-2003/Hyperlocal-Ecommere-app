@@ -52,7 +52,7 @@ export const getSalesDatasetFn = createServerFn({ method: "POST" })
     const productIds = new Set<string>();
     const productNamesById: Record<string, string> = {};
 
-    const { CATALOG } = await import("./server-catalog.server");
+    const { CATALOG } = await (await import("./server-catalog.server")).resolveCatalogReferences();
     for (const [pid, entry] of Object.entries(CATALOG)) {
       productIds.add(pid);
       productNamesById[pid] = entry.name;

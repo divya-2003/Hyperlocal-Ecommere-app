@@ -653,7 +653,7 @@ const CatalogContext = createContext<CatalogCtx | null>(null);
 
 function useProductsValue(): Product[] {
   const c = useContext(CatalogContext);
-  return c?.products ?? PRODUCTS;
+  return c?.products ?? [];
 }
 
 function rowToProduct(r: CatalogItemRow): Product {
@@ -734,21 +734,15 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const allProducts = useMemo<Product[]>(() => {
     // The database catalog (`catalog_items`) is the authoritative source of truth.
     // Bundled seed images are preserved when a DB row has no custom image yet.
-    const serverById = new Map(supplierProducts.map(p => [p.id, p]));
+    const images = new Map(PRODUCTS.map(p => [p.id, p.image]));
     const removed = new Set(deletedIds);
-    const seed = PRODUCTS
-      .filter(p => !removed.has(p.id))
-      .map(p => {
-        const dbRow = serverById.get(p.id);
-        if (!dbRow) return { ...p, ...(seedOverrides[p.id] ?? {}) };
-        return { ...p, ...dbRow, image: dbRow.image || p.image };
-      });
-    const seen = new Set(seed.map(p => p.id));
-    return [...seed, ...supplierProducts.filter(p => !seen.has(p.id) && !removed.has(p.id))];
+    return supplierProducts.filter(p => !removed.has(p.id)).map(p => ({ ...p, image: p.image || images.get(p.id) }));
   }, [supplierProducts, seedOverrides, deletedIds]);
 
   const products = useMemo<Product[]>(
-    () => allProducts.filter(p => p.isActive !== false),
+    () => allProducts.filter(p => p.isActive !== false).map(p => ({
+      ...p, stock: p.expiryDate && p.expiryDate < new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0,10) ? 0 : Math.max(0,p.stock-(p.reservedStock ?? 0)),
+    })),
     [allProducts],
   );
 
@@ -775,7 +769,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       mrp: p.mrp, unit: p.unit, stock: p.stock, emoji: p.emoji,
       image: p.image, images: p.images ?? [], description: p.description, maxPerOrder: p.maxPerOrder ?? null,
       expiryDate: p.expiryDate ?? null,
-    } }).then(refreshCatalog).catch(() => { /* keep optimistic */ });
+    } }).then(refreshCatalog).catch((error) => { toast.error(error instanceof Error ? error.message : "Could not save product"); void refreshCatalog(); });
   };
 
   const value: CatalogCtx = {
@@ -799,7 +793,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       setDeletedIds(prev => (prev.includes(id) ? prev : [...prev, id]));
       const { supplierToken, adminToken } = tokens();
       void deleteCatalogItemFn({ data: { supplierToken, adminToken, id } })
-        .then(refreshCatalog).catch(() => {});
+        .then(refreshCatalog).catch((error) => { toast.error(error instanceof Error ? error.message : "Could not save change"); void refreshCatalog(); });
     },
     setStock: (id, stock) => {
       setSupplierProducts(prev => {
@@ -810,10 +804,10 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       });
       if (isSeed(id)) setSeedOverrides(prev => ({ ...prev, [id]: { ...prev[id], stock } }));
       const base = findProduct(id);
-      if (isSeed(id) && base) { pushToServer({ ...base, stock }); return; }
+
       const { supplierToken, adminToken } = tokens();
       void setCatalogStockFn({ data: { supplierToken, adminToken, id, stock } })
-        .then(refreshCatalog).catch(() => {});
+        .then(refreshCatalog).catch((error) => { toast.error(error instanceof Error ? error.message : "Could not save change"); void refreshCatalog(); });
     },
     setPrice: (id, price) => {
       setSupplierProducts(prev => {
@@ -824,10 +818,10 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       });
       if (isSeed(id)) setSeedOverrides(prev => ({ ...prev, [id]: { ...prev[id], price } }));
       const base = findProduct(id);
-      if (isSeed(id) && base) { pushToServer({ ...base, price }); return; }
+
       const { supplierToken, adminToken } = tokens();
       void setCatalogPriceFn({ data: { supplierToken, adminToken, id, price } })
-        .then(refreshCatalog).catch(() => {});
+        .then(refreshCatalog).catch((error) => { toast.error(error instanceof Error ? error.message : "Could not save change"); void refreshCatalog(); });
     },
     setActive: (id, isActive) => {
       setSupplierProducts(prev => {
@@ -838,7 +832,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       });
       const { supplierToken, adminToken } = tokens();
       void setCatalogActiveFn({ data: { supplierToken, adminToken, id, isActive } })
-        .then(refreshCatalog).catch(() => {});
+        .then(refreshCatalog).catch((error) => { toast.error(error instanceof Error ? error.message : "Could not save change"); void refreshCatalog(); });
     },
   };
   // customerToken is unused here but kept in deps for future auth-aware pricing.

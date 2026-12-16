@@ -70,8 +70,7 @@ async function categoryOf(productId: string): Promise<string | null> {
     .eq("id", productId)
     .maybeSingle();
   if (data?.category) return String(data.category);
-  const { PRODUCTS } = await import("./data");
-  return PRODUCTS.find((p) => p.id === productId)?.category ?? null;
+  return null;
 }
 
 /**
@@ -138,7 +137,7 @@ export const listCatalogItemsFn = createServerFn({ method: "GET" }).handler(asyn
     .order("created_at", { ascending: true });
   if (error) {
     console.error("Failed to list catalog items", error);
-    return { items: [] as CatalogItemRow[], deletedIds: [] as string[] };
+    throw new Error("Could not load the catalogue. Please try again.");
   }
   // Soft-deleted ids come back too so the app can also hide bundled seed items
   // a supplier removed from their inventory.
@@ -146,8 +145,15 @@ export const listCatalogItemsFn = createServerFn({ method: "GET" }).handler(asyn
     .from("catalog_items")
     .select("id")
     .eq("is_deleted", true);
+  const { data: quantities, error: stockError } = await supabaseAdmin.from("catalog_stock_projection")
+    .select("id,physical_stock,reserved_stock,sold_qty");
+  if (stockError) throw new Error("Could not verify product availability");
+  const stocks = new Map((quantities ?? []).map(r => [r.id, r]));
   return {
-    items: (data ?? []) as CatalogItemRow[],
+    items: (data ?? []).map(r => {
+      const stock = stocks.get(r.id);
+      return { ...r, stock: Number(stock?.physical_stock ?? 0), reserved_stock: Number(stock?.reserved_stock ?? 0), sold_qty: Number(stock?.sold_qty ?? 0) };
+    }) as CatalogItemRow[],
     deletedIds: ((gone ?? []) as { id: string }[]).map(r => r.id),
   };
 });
@@ -172,7 +178,7 @@ export const upsertCatalogItemFn = createServerFn({ method: "POST" })
     brand: data?.brand ? str(data.brand, 100) : null,
     sku: data?.sku ? str(data.sku, 60) : null,
     barcode: data?.barcode ? str(data.barcode, 60) : null,
-    gstPercent: Math.max(0, Math.min(28, num(data?.gstPercent))),
+    gstPercent: data?.gstPercent == null ? 0 : Number(data.gstPercent),
     isActive: data?.isActive === undefined ? true : Boolean(data.isActive),
     marketId: data?.marketId ? str(data.marketId, 60) : null,
     batchNumber: data?.batchNumber ? str(data.batchNumber, 60) : null,
@@ -180,7 +186,7 @@ export const upsertCatalogItemFn = createServerFn({ method: "POST" })
     price: num(data?.price),
     mrp: data?.mrp == null ? null : num(data?.mrp),
     unit: str(data?.unit, 80),
-    stock: Math.max(0, Math.floor(num(data?.stock))),
+    stock: data?.stock == null ? 0 : Number(data.stock),
     emoji: str(data?.emoji, 8) || "🛒",
     image: data?.image ? String(data.image).trim().slice(0, 2_000_000) : null,
     images: Array.isArray(data?.images)
@@ -205,10 +211,17 @@ export const upsertCatalogItemFn = createServerFn({ method: "POST" })
       stock: data.stock,
       maxPerOrder: data.maxPerOrder,
       expiryDate: data.expiryDate,
-    });
+      allowedCategories: (await import("./data")).CATEGORIES.map(c => c.slug),
+    }, new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10));
     if (errMsg) throw new Error(errMsg);
     await assertCanTouch(who, data.id, data.category || "snacks");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: tracked } = await supabaseAdmin.from("inventory_items").select("id").eq("product_id", data.id).limit(1);
+    const { data: original } = await supabaseAdmin.from("catalog_items").select("stock").eq("id", data.id).maybeSingle();
+    if (data.marketId) {
+      const { data: market } = await supabaseAdmin.from("partner_markets").select("id").eq("id", data.marketId).maybeSingle();
+      if (!market) throw new Error("Selected store does not exist");
+    }
     const { error } = await supabaseAdmin.from("catalog_items").upsert({
       id: data.id,
       name: data.name,
@@ -225,7 +238,7 @@ export const upsertCatalogItemFn = createServerFn({ method: "POST" })
       price: data.price,
       mrp: data.mrp,
       unit: data.unit,
-      stock: data.stock,
+      stock: tracked?.length ? Number(original?.stock ?? 0) : data.stock,
       emoji: data.emoji,
       image: data.image,
       images: data.images,
@@ -296,6 +309,9 @@ export const setCatalogPriceFn = createServerFn({ method: "POST" })
     if (!who) throw new Error("Not authorized");
     await assertCanTouch(who, data.id);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (!Number.isFinite(data.price) || data.price <= 0) throw new Error("Selling price must be greater than 0");
+    const { data: item } = await supabaseAdmin.from("catalog_items").select("mrp").eq("id", data.id).maybeSingle();
+    if (item?.mrp != null && Number(item.mrp)>0 && data.price>Number(item.mrp)) throw new Error("Price cannot exceed MRP");
     const { error } = await supabaseAdmin.from("catalog_items").update({ price: data.price }).eq("id", data.id);
     if (error) throw new Error("Could not update price");
     return { ok: true };
@@ -306,13 +322,16 @@ export const setCatalogStockFn = createServerFn({ method: "POST" })
     supplierToken: data?.supplierToken ? String(data.supplierToken) : "",
     adminToken: data?.adminToken ? String(data.adminToken) : "",
     id: str(data?.id, 80),
-    stock: Math.max(0, Math.floor(num(data?.stock))),
+    stock: data?.stock == null ? 0 : Number(data.stock),
   }))
   .handler(async ({ data }) => {
     const who = await authorize(data.supplierToken, data.adminToken);
     if (!who) throw new Error("Not authorized");
     await assertCanTouch(who, data.id);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: tracked } = await supabaseAdmin.from("inventory_items").select("id").eq("product_id", data.id).limit(1);
+    if (tracked?.length) throw new Error("Manage this product's physical stock in Warehouse & inventory");
+    if (!Number.isInteger(data.stock) || data.stock < 0 || data.stock > 1_000_000) throw new Error("Invalid stock quantity");
     const { error } = await supabaseAdmin.from("catalog_items").update({ stock: data.stock }).eq("id", data.id);
     if (error) throw new Error("Could not update stock");
     await confirmRestockAlerts(data.id, data.stock);

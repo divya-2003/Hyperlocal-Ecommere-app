@@ -59,8 +59,6 @@ async function authorize(adminToken: string, supplierToken: string): Promise<Act
 async function productCategories(): Promise<Record<string, string>> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const map: Record<string, string> = {};
-  const { PRODUCTS } = await import("./data");
-  for (const p of PRODUCTS) map[p.id] = p.category;
 
   const { data } = await supabaseAdmin.from("catalog_items").select("id, category");
   for (const r of data ?? []) map[r.id as string] = r.category as string;
@@ -250,25 +248,10 @@ export const adjustStockFn = createServerFn({ method: "POST" })
     if (!item) throw new Error("Inventory record not found");
     await assertCanTouch(actor, item.product_id as string);
 
-    const next = Math.max(0, Number(item.current_stock) + data.delta);
-    const { data: row, error } = await supabaseAdmin
-      .from("inventory_items")
-      .update({ current_stock: next, updated_at: new Date().toISOString() })
-      .eq("id", data.id).select("*").single();
-    if (error) throw new Error("Stock could not be updated. Please try again.");
-
-    await supabaseAdmin.from("inventory_transactions").insert({
-      inventory_item_id: item.id,
-      market_id: item.market_id,
-      product_id: item.product_id,
-      product_name: item.product_name,
-      old_quantity: item.current_stock,
-      new_quantity: next,
-      old_reserved: item.reserved_stock,
-      new_reserved: row.reserved_stock,
-      reason: data.reason,
-      actor: `${actor.kind}:${actor.id}`,
+    const { data: row, error } = await supabaseAdmin.rpc("adjust_inventory_stock", {
+      p_id: data.id, p_delta: data.delta, p_reason: data.reason, p_actor: `${actor.kind}:${actor.id}`,
     });
+    if (error) throw new Error(error.message || "Stock could not be updated");
     return row;
   });
 
@@ -709,10 +692,11 @@ export const demandForecastFn = createServerFn({ method: "POST" })
 /** Customer-facing availability: product_id -> available units across stores. */
 export const availabilityFn = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.from("inventory_items").select("product_id, available_stock");
+  const { data, error } = await supabaseAdmin.from("catalog_stock_projection").select("id, available_stock");
+  if (error) throw new Error("Could not load stock availability");
   const map: Record<string, number> = {};
   for (const r of data ?? []) {
-    map[r.product_id as string] = (map[r.product_id as string] ?? 0) + Number(r.available_stock);
+    map[String(r.id)] = Number(r.available_stock);
   }
   return { availability: map };
 });
@@ -729,7 +713,9 @@ export const importInventoryCsvFn = createServerFn({ method: "POST" })
     const actor = await authorize(data.adminToken, data.supplierToken);
     if (!data.marketId) throw new Error("Select a store before importing CSV");
     const { parseInventoryCsv } = await import("./catalog-validation");
+    if (data.csvText.length > 500_000) throw new Error("CSV is too large");
     const { rows, errors } = parseInventoryCsv(data.csvText);
+    if (rows.length > 500) throw new Error("Import up to 500 products at a time");
     if (rows.length === 0) throw new Error(errors[0] || "No valid rows found in CSV");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -743,6 +729,8 @@ export const importInventoryCsvFn = createServerFn({ method: "POST" })
         skipped.push(`${r.productId}: outside your categories`);
         continue;
       }
+      const { data: product } = await supabaseAdmin.from("catalog_items").select("id,name,price").eq("id", r.productId).eq("is_deleted", false).maybeSingle();
+      if (!product) { skipped.push(`${r.productId}: unknown product id`); continue; }
       const { data: existing } = await supabaseAdmin
         .from("inventory_items").select("id, current_stock, reserved_stock, product_name, selling_price")
         .eq("market_id", data.marketId).eq("product_id", r.productId).maybeSingle();
@@ -750,12 +738,12 @@ export const importInventoryCsvFn = createServerFn({ method: "POST" })
       const payload = {
         market_id: data.marketId,
         product_id: r.productId,
-        product_name: r.productName || existing?.product_name || r.productId,
+        product_name: product.name,
         sku: r.sku,
         barcode: r.barcode,
         current_stock: r.currentStock,
         reorder_level: r.reorderLevel,
-        selling_price: r.sellingPrice > 0 ? r.sellingPrice : Number(existing?.selling_price ?? 0),
+        selling_price: r.sellingPrice > 0 ? r.sellingPrice : Number(product.price),
         batch_number: r.batchNumber || null,
         expiry_date: r.expiryDate,
         updated_at: new Date().toISOString(),

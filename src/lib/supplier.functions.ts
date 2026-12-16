@@ -49,7 +49,8 @@ export const listSupplierOrdersFn = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { verifySupplierToken } = await import("./auth-tokens.server");
     const { findSupplierById } = await import("./suppliers");
-    const { PRODUCT_CATEGORY } = await import("./server-catalog.server");
+    const { resolveProductCategories } = await import("./server-catalog.server");
+    const PRODUCT_CATEGORY = await resolveProductCategories();
 
     const session = verifySupplierToken(data.token);
     if (!session) return { orders: [] as SupplierOrder[] };
@@ -97,7 +98,8 @@ export const supplierMarkPackedFn = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { verifySupplierToken } = await import("./auth-tokens.server");
     const { findSupplierById } = await import("./suppliers");
-    const { PRODUCT_CATEGORY } = await import("./server-catalog.server");
+    const { resolveProductCategories } = await import("./server-catalog.server");
+    const PRODUCT_CATEGORY = await resolveProductCategories();
 
     const session = verifySupplierToken(data.token);
     if (!session) throw new Error("Your session has expired. Please log in again.");

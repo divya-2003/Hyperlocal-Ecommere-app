@@ -134,6 +134,13 @@
       "when": 1797302151569,
       "tag": "0018_catalog_stock_projection_and_adjustments",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797396899035,
+      "tag": "0019_delivery_offer_and_duty_guards",
+      "breakpoints": true
     }
   ]
 }

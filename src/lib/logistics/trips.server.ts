@@ -1,7 +1,7 @@
 import { compatibleTrip, sequenceStops, type TripOrder, type TripStop, type RiderTrip } from "./trips";
 import { getRoute, geocodeAddress } from "./directions.server";
 import { haversineMeters, isValidPoint } from "./geo";
-import { listDispatchable } from "./partners.server";
+import { listDispatchable, hasFreshLocation } from "./partners.server";
 
 async function db() { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); return supabaseAdmin; }
 
@@ -50,12 +50,14 @@ async function pickupDelay(orders: TripOrder[]): Promise<number | null> {
   return route.source === "estimate" ? null : route.durationSeconds + 120;
 }
 
-export async function dispatchReadyTrip(orderId: string, driverId?: string) {
+export async function dispatchReadyTrip(orderId: string, driverId?: string, requireOffer = false) {
   const d = await db();
   const { data: anchor } = await d.from("app_orders").select("*").eq("id", orderId).maybeSingle();
   if (!anchor || anchor.status !== "packed" || anchor.delivery_boy_id) return { ok: false as const, reason: "order_closed" as const };
   const { data: rows } = await d.from("app_orders").select("*").eq("status", "packed").is("delivery_boy_id", null).order("created_at").limit(20);
   const now = Date.now();
+  const { data: pending } = await d.from("delivery_assignments").select("order_id,driver_id,status,expires_at").in("status", ["OFFERED","ACCEPTED"]);
+  if (!driverId && (pending ?? []).some(a => a.order_id===orderId)) return { ok: false as const, reason: "already_offered" as const };
   const due = (r: typeof anchor) => !r.scheduled_date || new Date(`${r.scheduled_date}T${r.scheduled_start ?? "00:00:00"}+05:30`).getTime() <= now + 30 * 60000;
   if (!due(anchor)) return { ok: false as const, reason: "order_closed" as const };
   const make = async (r: typeof anchor): Promise<TripOrder> => ({ id: r.id, ready: r.status === "packed", quick: r.delivery_speed === "30min", pickups: await orderPickups(r.id), drop: { kind: "drop", orderId: r.id, marketId: "", label: r.customer_name, address: r.address, point: await geocodeAddress(r.address), done: false } });
@@ -63,17 +65,27 @@ export async function dispatchReadyTrip(orderId: string, driverId?: string) {
   const orders = [first];
   if (!compatibleTrip(orders, await pickupDelay(orders))) return { ok: false as const, reason: "order_closed" as const };
   for (const row of rows ?? []) {
-    if (row.id === orderId || !due(row) || orders.length >= 3) continue;
+    if (row.id === orderId || !due(row) || orders.length >= 3 || (pending ?? []).some(a => a.order_id===row.id)) continue;
     // Never mix scheduled and Quick delivery promises.
     if (row.delivery_speed !== anchor.delivery_speed || row.scheduled_date !== anchor.scheduled_date || row.scheduled_start !== anchor.scheduled_start) continue;
     const proposed = [...orders, await make(row)];
     if (compatibleTrip(proposed, await pickupDelay(proposed))) orders.push(proposed[proposed.length - 1] as TripOrder);
   }
   const pickup = first.pickups[0]?.point;
-  const riders = (await listDispatchable()).filter(p => !driverId || p.driverId === driverId).sort((a, b) => (a.location && pickup ? haversineMeters(a.location, pickup) : Infinity) - (b.location && pickup ? haversineMeters(b.location, pickup) : Infinity));
+  const riders = (await listDispatchable()).filter(p => driverId ? p.driverId === driverId : hasFreshLocation(p) && !!p.location && !(pending ?? []).some(a => a.driver_id===p.driverId)).sort((a, b) => (a.location && pickup ? haversineMeters(a.location, pickup) : Infinity) - (b.location && pickup ? haversineMeters(b.location, pickup) : Infinity));
+  const { data: previous } = await d.from("delivery_assignments").select("driver_id").eq("order_id", orderId).in("status", ["REJECTED","EXPIRED"]);
   for (const rider of riders) {
+    if (!driverId) {
+      if (!pickup || !rider.location || (previous ?? []).some(a => a.driver_id===rider.driverId)) continue;
+      const { data: offer, error } = await d.rpc("offer_delivery_order", {
+        p_order: orderId, p_driver: rider.driverId, p_pickup: pickup as never,
+        p_drop: first.drop.point as never, p_distance: haversineMeters(rider.location,pickup),
+      });
+      if (error || !offer) continue;
+      return { ok: true as const, driverId: rider.driverId, expiresAt: new Date(Date.now()+20_000).toISOString(), attempt: 1 };
+    }
     const stops = sequenceStops(rider.location, orders);
-    const { data: tripId, error } = await d.rpc("claim_delivery_trip", { p_driver: rider.driverId, p_orders: orders.map(o => o.id), p_stops: stops as never });
+    const { data: tripId, error } = await d.rpc(requireOffer ? "claim_offered_delivery_trip" : "claim_delivery_trip", { p_driver: rider.driverId, p_orders: orders.map(o => o.id), p_stops: stops as never });
     if (error) continue; // Transaction rechecks occupancy and every order atomically.
     const { sendPushToCustomer } = await import("../push.server");
     for (const o of orders) {

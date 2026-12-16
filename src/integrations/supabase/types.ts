@@ -3950,6 +3950,10 @@ export type Database = {
         Args: { p_driver: string; p_orders: string[]; p_stops: Json }
         Returns: string
       }
+      claim_offered_delivery_trip: {
+        Args: { p_driver: string; p_orders: string[]; p_stops: Json }
+        Returns: string
+      }
       claim_whatsapp_promo: {
         Args: {
           p_admin: string
@@ -3985,6 +3989,16 @@ export type Database = {
       mp_take_stock: {
         Args: { p_booking: string; p_listing: string; p_qty: number }
         Returns: number
+      }
+      offer_delivery_order: {
+        Args: {
+          p_distance: number
+          p_driver: string
+          p_drop: Json
+          p_order: string
+          p_pickup: Json
+        }
+        Returns: string
       }
       release_inventory: {
         Args: { p_actor?: string; p_order_id: string }

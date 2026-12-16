@@ -40,7 +40,7 @@ const str = (v: unknown) => String(v ?? "");
 /** Phase 1 — rider goes online / offline / on break. */
 export const setDriverStatusFn = createServerFn({ method: "POST" })
   .inputValidator((data: { token: string; status: DriverStatus; vehicleType?: VehicleType }) => {
-    if (!DRIVER_STATUSES.includes(data?.status)) throw new Error("Invalid status");
+    if (!["OFFLINE","ONLINE","AVAILABLE","BREAK"].includes(data?.status)) throw new Error("Delivery progress is controlled by your order workflow");
     const vehicleType = VEHICLE_TYPES.includes(data?.vehicleType as VehicleType)
       ? (data.vehicleType as VehicleType)
       : undefined;
@@ -60,15 +60,9 @@ export const setDriverStatusFn = createServerFn({ method: "POST" })
 
     const { activeTrip } = await import("./logistics/trips.server");
     if (await activeTrip(session.driverId)) throw new Error("Finish your delivery trip before changing duty status");
-    // Going offline mid-delivery must not strand the order (Phase 9).
-    if (data.status === "OFFLINE" || data.status === "BREAK") {
-      const { getPartner } = await import("./logistics/partners.server");
-      const partner = await getPartner(session.driverId);
-      if (partner?.activeOrderId) {
-        const { releaseDriver } = await import("./logistics/dispatch.server");
-        await releaseDriver(partner.activeOrderId, `driver_${data.status.toLowerCase()}`);
-      }
-    }
+    const { getPartner } = await import("./logistics/partners.server");
+    const partner = await getPartner(session.driverId);
+    if (partner?.activeOrderId) throw new Error("Finish your active delivery before changing duty status");
     return setStatus(session.driverId, data.status, {
       orderId: data.status === "OFFLINE" || data.status === "BREAK" ? null : undefined,
       actor: `driver:${session.driverId}`,
