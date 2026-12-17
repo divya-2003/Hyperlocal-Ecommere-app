@@ -3976,6 +3976,16 @@ export type Database = {
         }
         Returns: number
       }
+      delivery_operational_summary: {
+        Args: {
+          p_area?: string
+          p_driver?: string
+          p_from?: string
+          p_status?: string
+          p_to?: string
+        }
+        Returns: Json
+      }
       expire_wallet_credits: { Args: { p_phone: string }; Returns: undefined }
       finish_delivery_stop: {
         Args: { p_driver: string; p_index: number; p_trip: string }

@@ -1,6 +1,6 @@
 import { CustomerPageTop } from "@/components/sections/CustomerPageTop";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth, useOrders, useCatalog, DELIVERY_BOYS, type OrderStatus } from "@/lib/store";
 import { formatINR } from "@/lib/data";
-import { etaText } from "@/lib/eta";
+import { OperationalMap, type OperationalPin } from "@/components/logistics/OperationalMap";
 import { useOrderTracking } from "@/hooks/use-dispatch";
 import { initiateMaskedCallFn } from "@/lib/chat.functions";
 import { OrderChat } from "@/components/OrderChat";
@@ -51,83 +51,6 @@ const HEADLINE: Record<OrderStatus, { title: string; sub: string }> = {
   cancelled: { title: "Cancelled", sub: "This order was cancelled." },
 };
 
-/** Decorative street map with the rider riding a smooth curved route. */
-const ROUTE_D =
-  "M60 196 C 110 196, 120 150, 168 142 S 236 138, 258 104 S 292 66, 336 58";
-
-function RouteMap({ progress, moving }: { progress: number; moving: boolean }) {
-  const pathRef = useRef<SVGPathElement | null>(null);
-  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 60, y: 196 });
-
-  useEffect(() => {
-    const path = pathRef.current;
-    if (!path) return;
-    const t = Math.min(1, Math.max(0, progress / 100));
-    const p = path.getPointAtLength(path.getTotalLength() * t);
-    setPos({ x: p.x, y: p.y });
-  }, [progress]);
-
-  return (
-    <div className="relative h-56 w-full overflow-hidden bg-secondary/60 sm:h-72">
-      <svg viewBox="0 0 400 240" className="h-full w-full" preserveAspectRatio="none">
-        <rect width="400" height="240" className="fill-muted" />
-        {Array.from({ length: 9 }).map((_, i) => (
-          <rect key={`h${i}`} x="0" y={i * 28 + 10} width="400" height="8" className="fill-background/70" />
-        ))}
-        {Array.from({ length: 13 }).map((_, i) => (
-          <rect key={`v${i}`} x={i * 32 + 8} y="0" width="8" height="240" className="fill-background/70" />
-        ))}
-        <path d={ROUTE_D} className="stroke-primary/25" strokeWidth="11" fill="none" strokeLinecap="round" />
-        <path
-          ref={pathRef}
-          d={ROUTE_D}
-          className="stroke-primary"
-          strokeWidth="5"
-          strokeDasharray="14 12"
-          fill="none"
-          strokeLinecap="round"
-        />
-
-        {/* Store */}
-        <g>
-          <circle cx="60" cy="196" r="13" className="fill-card stroke-primary" strokeWidth="2.5" />
-        </g>
-        {/* Home */}
-        <circle cx="336" cy="58" r="13" className="fill-card stroke-primary" strokeWidth="2.5" />
-
-        {/* Rider marker rides exactly on the curve */}
-        <circle
-          cx={pos.x}
-          cy={pos.y}
-          r="15"
-          className={`fill-primary ${moving ? "animate-pulse" : ""}`}
-          style={{ transition: "cx 700ms ease-out, cy 700ms ease-out" }}
-        />
-      </svg>
-
-      <span
-        className="pointer-events-none absolute grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center text-primary-foreground transition-[left,top] duration-700 ease-out"
-        style={{ left: `${(pos.x / 400) * 100}%`, top: `${(pos.y / 240) * 100}%` }}
-      >
-        <Bike className="h-4 w-4" />
-      </span>
-      <span
-        className="pointer-events-none absolute grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center text-primary"
-        style={{ left: `${(60 / 400) * 100}%`, top: `${(196 / 240) * 100}%` }}
-      >
-        <Store className="h-3.5 w-3.5" />
-      </span>
-      <span
-        className="pointer-events-none absolute grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center text-primary"
-        style={{ left: `${(336 / 400) * 100}%`, top: `${(58 / 240) * 100}%` }}
-      >
-        <Home className="h-3.5 w-3.5" />
-      </span>
-    </div>
-  );
-}
-
-
 function TrackOrderPage() {
   const { orderId } = Route.useParams();
   const { user, customerToken } = useAuth();
@@ -139,9 +62,16 @@ function TrackOrderPage() {
   const order = orders.find((o) => o.id === orderId);
   const { snapshot } = useOrderTracking(customerToken, order ? orderId : null);
 
-  const eta = order ? etaText(order.status, order.updatedAt ?? order.createdAt) : null;
+  const eta = snapshot?.etaMinutes != null ? `Arriving in ${snapshot.etaMinutes} min` : null;
   const activeIndex = order ? STEPS.findIndex((s) => s.key === order.status) : -1;
-  const progress = [16, 40, 66, 92][Math.max(activeIndex, 0)] ?? 16;
+  const pins = useMemo<OperationalPin[]>(() => {
+    if (!snapshot) return [];
+    return [
+      ...(snapshot.pickup ? [{ ...snapshot.pickup,id:"pickup",label:"Pickup store",kind:"pickup" as const }] : []),
+      ...(snapshot.drop ? [{ ...snapshot.drop,id:"drop",label:"Delivery location",kind:"drop" as const }] : []),
+      ...(snapshot.driver?.location ? [{ ...snapshot.driver.location,id:"rider",label:"Delivery partner",kind:"rider" as const }] : []),
+    ];
+  },[snapshot]);
 
   const rider = useMemo(() => {
     if (snapshot?.driver) {
@@ -152,8 +82,7 @@ function TrackOrderPage() {
         live: snapshot.driver.location ?? null,
       };
     }
-    const boy = DELIVERY_BOYS.find((b) => b.id === order?.deliveryBoyId);
-    return boy ? { name: boy.name, rating: 4.8, deliveries: null, live: null } : null;
+    return null;
   }, [snapshot, order?.deliveryBoyId]);
 
   const call = async () => {
@@ -198,7 +127,7 @@ function TrackOrderPage() {
 
       {/* Map */}
       <div className="relative">
-        <RouteMap progress={progress} moving={order.status === "out_for_delivery"} />
+        <OperationalMap pins={pins} label="Live delivery map" />
         {eta && (
           <span className="absolute left-1/2 top-3 -translate-x-1/2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold shadow-pop">
             <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-primary align-middle" />

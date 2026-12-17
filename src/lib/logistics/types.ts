@@ -165,6 +165,12 @@ export interface TrackingSnapshot {
 
 /** Phase 8 — admin control tower numbers. */
 export interface LogisticsDashboard {
+  availableDrivers:number;
+  breakDrivers:number;
+  cancelledOrders:number;
+  delayedOrders:number;
+  totalOrders:number;
+  orders:{id:string;status:string;customer_name:string;address:string;delivery_boy_id:string|null;created_at:string;delayed:boolean}[];
   onlineDrivers: number;
   busyDrivers: number;
   offlineDrivers: number;

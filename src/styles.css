@@ -247,3 +247,7 @@ body:has(nav[data-bottom-nav]) .above-bnav { bottom: calc(3.6rem + env(safe-area
 .customer-experience [role="tablist"] { --background: oklch(0.985 0.025 95); --foreground: oklch(0.18 0.01 60); }
 .customer-experience .section-top { position:relative; }
 .customer-experience .rounded-3xl { border-radius:0.5rem; }
+
+.operational-pin-rider { stroke:var(--card); fill:var(--primary); fill-opacity:1; stroke-width:3; }
+.operational-pin-pickup { stroke:var(--card); fill:var(--leaf); fill-opacity:1; stroke-width:2; }
+.operational-pin-drop { stroke:var(--card); fill:var(--foreground); fill-opacity:1; stroke-width:2; }

@@ -59,10 +59,11 @@ export const setDriverStatusFn = createServerFn({ method: "POST" })
     }
 
     const { activeTrip } = await import("./logistics/trips.server");
-    if (await activeTrip(session.driverId)) throw new Error("Finish your delivery trip before changing duty status");
+    const trip = await activeTrip(session.driverId);
     const { getPartner } = await import("./logistics/partners.server");
     const partner = await getPartner(session.driverId);
-    if (partner?.activeOrderId) throw new Error("Finish your active delivery before changing duty status");
+    const { canChangeDuty } = await import("./logistics/duty");
+    if (partner && !canChangeDuty(partner.status,partner.activeOrderId,!!trip)) throw new Error("Finish your active delivery before changing duty status");
     return setStatus(session.driverId, data.status, {
       orderId: data.status === "OFFLINE" || data.status === "BREAK" ? null : undefined,
       actor: `driver:${session.driverId}`,
@@ -190,49 +191,23 @@ export const respondToOfferFn = createServerFn({ method: "POST" })
 
 /** Phase 8 — control tower. */
 export const getLogisticsDashboardFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { adminToken: string }) => ({ adminToken: str(data?.adminToken) }))
-  .handler(async ({ data }): Promise<LogisticsDashboard> => {
+  .inputValidator((d: unknown) => z.object({ adminToken:z.string().min(1),from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),to:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),driver:z.string().max(100).optional(),status:z.string().max(40).optional(),area:z.string().max(100).optional() }).parse(d))
+  .handler(async ({data}):Promise<LogisticsDashboard> => {
     await requireAdmin(data.adminToken);
-    const { sweepExpiredOffers } = await import("./logistics/dispatch.server");
-    await sweepExpiredOffers();
-
-    const { listPartners } = await import("./logistics/partners.server");
-    const { BUSY_STATUSES } = await import("./logistics/types");
-    const partners = await listPartners();
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const { data: orders } = await supabaseAdmin
-      .from("app_orders")
-      .select("id, status, delivery_boy_id, created_at, updated_at")
-      .gte("created_at", new Date(Date.now() - 7 * 86_400_000).toISOString());
-    const rows = orders ?? [];
-
-    const deliveredToday = rows.filter(
-      (o) => o.status === "delivered" && new Date(o.updated_at as string) >= startOfDay,
-    );
-    const durations = deliveredToday
-      .map((o) => new Date(o.updated_at as string).getTime() - new Date(o.created_at as string).getTime())
-      .filter((ms) => ms > 0 && ms < 6 * 3600_000);
-
-    return {
-      onlineDrivers: partners.filter((p) => p.online && !BUSY_STATUSES.includes(p.status)).length,
-      busyDrivers: partners.filter((p) => BUSY_STATUSES.includes(p.status)).length,
-      offlineDrivers: partners.filter((p) => !p.online).length,
-      ordersWaitingForDriver: rows.filter(
-        (o) => !o.delivery_boy_id && (o.status === "placed" || o.status === "packed"),
-      ).length,
-      ordersInDelivery: rows.filter(
-        (o) => !!o.delivery_boy_id && o.status !== "delivered" && o.status !== "cancelled",
-      ).length,
-      deliveredToday: deliveredToday.length,
-      averageDeliveryMinutes: durations.length
-        ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length / 60_000)
-        : null,
-      partners,
-    };
+    const { listPartners }=await import("./logistics/partners.server");
+    const { deliveryDateBounds,isDeliveryDelayed }=await import("./logistics/operations");
+    const {supabaseAdmin:d}=await import("@/integrations/supabase/client.server");
+    const {start,end}=deliveryDateBounds(data.from,data.to);
+    let query=d.from("app_orders").select("id,status,customer_name,address,delivery_boy_id,created_at,delivery_speed,scheduled_date,scheduled_end").order("created_at",{ascending:false}).order("id",{ascending:false}).limit(100);
+    if(start) query=query.gte("created_at",start);
+    if(end) query=query.lt("created_at",end);
+    if(data.driver) query=query.eq("delivery_boy_id",data.driver);
+    if(data.status) query=query.eq("status",data.status);
+    if(data.area) query=query.ilike("address",`%${data.area}%`);
+    const [partners,stats,rows]=await Promise.all([listPartners(),d.rpc("delivery_operational_summary",{p_from:start,p_to:end,p_driver:data.driver||null,p_status:data.status||null,p_area:data.area||null}),query]);
+    if(stats.error || rows.error) throw new Error("Could not load delivery operations");
+    const counts=stats.data as unknown as {orders:{total:number;active:number;unassigned:number;completed:number;cancelled:number;delayed:number};partners:{online:number;available:number;busy:number;offline:number;on_break:number}};
+    return {onlineDrivers:counts.partners.online,availableDrivers:counts.partners.available,busyDrivers:counts.partners.busy,offlineDrivers:counts.partners.offline,breakDrivers:counts.partners.on_break,ordersWaitingForDriver:counts.orders.unassigned,ordersInDelivery:counts.orders.active,deliveredToday:counts.orders.completed,cancelledOrders:counts.orders.cancelled,delayedOrders:counts.orders.delayed,totalOrders:counts.orders.total,averageDeliveryMinutes:null,partners,orders:(rows.data??[]).map(o=>({...o,delayed:isDeliveryDelayed(o)}))};
   });
 
 /** Admin override — force-dispatch or re-dispatch an order. */
@@ -295,6 +270,7 @@ export const trackOrderFn = createServerFn({ method: "POST" })
     if (!order || order.customer_phone !== session.phone) return null;
 
     const status = order.status as string;
+    if (status === "cancelled") return null;
     const driverId = order.delivery_boy_id as string | null;
 
     const stage: TrackingSnapshot["stage"] =
@@ -323,7 +299,7 @@ export const trackOrderFn = createServerFn({ method: "POST" })
 
     // Live position is only exposed once the rider actually has the order.
     const showLive = stage === "on_the_way";
-    const driverPoint = partner && showLive ? partner.location : null;
+    const driverPoint = partner && showLive && hasFreshLocation(partner) ? partner.location : null;
 
     let route: TrackingSnapshot["route"] = null;
     if (driverPoint && drop) {
@@ -346,7 +322,7 @@ export const trackOrderFn = createServerFn({ method: "POST" })
       pickup,
       drop,
       route,
-      etaMinutes: route ? Math.max(1, Math.round(route.durationSeconds / 60)) : null,
+      etaMinutes: route && route.source !== "estimate" ? Math.max(1, Math.round(route.durationSeconds / 60)) : null,
       updatedAt: order.updated_at as string,
     };
   });

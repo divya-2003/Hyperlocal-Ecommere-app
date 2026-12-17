@@ -112,7 +112,7 @@ function WimsPage() {
 
   const handleCsvFile = async (file: File | undefined) => {
     if (!file || !adminToken) return;
-    const targetMarket = marketFilter || markets[0]?.id || "";
+    const targetMarket = marketFilter;
     if (!targetMarket) { toast.error("Select a store filter first"); return; }
     try {
       const csvText = await file.text();
