@@ -3,6 +3,7 @@ import type { StudioPage } from "@/lib/studio";
 
 export const STUDIO_NAV: Record<StudioPage, { to: string; label: string; icon: LucideIcon }> = {
   overview: { to: "/supplier/studio", label: "Overview", icon: LayoutDashboard },
+  orders: { to: "/supplier/studio/orders", label: "Orders", icon: Boxes },
   inventory: { to: "/supplier/studio/inventory", label: "Inventory", icon: Boxes },
   services: { to: "/supplier/studio/services", label: "My Services", icon: Sparkles },
   appointments: { to: "/supplier/studio/appointments", label: "Appointments", icon: CalendarDays },

@@ -53,9 +53,9 @@ export const studioOverviewFn = createServerFn({ method: "POST" })
       const [{ data: listings }, { data: bookings }, { data: enquiries }, { data: history }, { data: moves }] = await Promise.all([
         d.from("mp_listings").select("id,name,is_active,stock_qty,low_stock_threshold,price,images,icon").eq("partner_id", partner.id),
         d.from("mp_bookings").select("id,booking_code,customer_name,booking_date,start_time,appointment_status,appointment_type,amount,fee,created_at,listing:mp_listings(name),staff:mp_staff(name)").eq("partner_id", partner.id).order("created_at", { ascending: false }).limit(500),
-        partner.kind === "furniture" ? d.from("mp_enquiries").select("id,customer_name,message,status,created_at,listing:mp_listings(name)").eq("partner_id", partner.id).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
+        partner.kind !== "service" ? d.from("mp_enquiries").select("id,customer_name,message,status,created_at,listing:mp_listings(name)").eq("partner_id", partner.id).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
         d.from("mp_booking_status_history").select("status,note,created_at,booking:mp_bookings!inner(partner_id,booking_code)").eq("booking.partner_id", partner.id).order("created_at", { ascending: false }).limit(8),
-        partner.kind === "furniture" ? d.from("mp_inventory_movements").select("change,qty_after,reason,created_at,listing:mp_listings(name)").eq("partner_id", partner.id).order("created_at", { ascending: false }).limit(8) : Promise.resolve({ data: [] }),
+        partner.kind !== "service" ? d.from("mp_inventory_movements").select("change,qty_after,reason,created_at,listing:mp_listings(name)").eq("partner_id", partner.id).order("created_at", { ascending: false }).limit(8) : Promise.resolve({ data: [] }),
       ]);
       const L2 = (listings ?? []) as any[];
       const B = (bookings ?? []) as any[];
@@ -72,7 +72,7 @@ export const studioOverviewFn = createServerFn({ method: "POST" })
       ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10);
       return {
         kind: partner.kind,
-        kpis: partner.kind === "furniture" ? {
+        kpis: partner.kind !== "service" ? {
           totalProducts: L2.length, activeProducts: L2.filter(l => l.is_active).length,
           outOfStock: states.filter(s => s === "out").length, lowStock: states.filter(s => s === "low").length,
           todaysAppointments: todays.length, pendingAppointments: B.filter(b => b.appointment_status === "PENDING").length,
@@ -158,21 +158,8 @@ export const saveProductFn = createServerFn({ method: "POST" })
         description: data.description, images: data.images, price: data.price, mrp: data.mrp ?? null,
         low_stock_threshold: data.lowStockThreshold, attributes, variants: data.variants, is_active: data.isActive, updated_at: new Date().toISOString(),
       };
-      let id = data.id ?? null;
-      if (id) {
-        const { data: own } = await d.from("mp_listings").select("id").eq("id", id).eq("partner_id", partner.id).maybeSingle();
-        if (!own) throw new StudioError("You can only edit your own products.");
-        const { error } = await d.from("mp_listings").update(row).eq("id", id);
-        if (error) throw new StudioError(String(error.code) === "23505" ? "Another product already uses this SKU." : "Could not save the product.");
-        await d.rpc("mp_set_stock", { p_listing: id, p_qty: data.stock, p_reason: "MANUAL" });
-      } else {
-        const { data: ins, error } = await d.from("mp_listings").insert({
-          ...row, partner_id: partner.id, listing_type: "PRODUCT", transaction_type: "PRODUCT_ORDER", icon: "🛋️", rating: 0, review_count: 0,
-        }).select("id").single();
-        if (error) throw new StudioError(String(error.code) === "23505" ? "Another product already uses this SKU." : "Could not add the product.");
-        id = ins.id as string;
-        await d.rpc("mp_set_stock", { p_listing: id, p_qty: data.stock, p_reason: "CREATED" });
-      }
+      const {data:id,error}=await d.rpc("studio_save_product_stock",{p_partner:partner.id,p_id:data.id??null,p_product:row,p_qty:data.stock});
+      if(error || !id) throw new StudioError(String(error?.code)==="23505" ? "Another product already uses this SKU." : error?.message?.includes("reserved") ? "Physical stock cannot be below reserved stock." : "Could not save product and stock. No changes were saved.");
       await lowStockCheck(d, partner, id!, data.stock, (await import("./studio.server")).notifySeller);
       return { id };
     });
@@ -220,7 +207,8 @@ export const updateStockFn = createServerFn({ method: "POST" })
       for (const it of data.items) {
         const id = (it.id && byId.get(it.id)) || (it.sku && bySku.get(it.sku.trim().toLowerCase()));
         if (!id) { missing.push(it.sku || it.id || "?"); continue; }
-        await d.rpc("mp_set_stock", { p_listing: id, p_qty: it.qty, p_reason: data.bulk ? "BULK" : "MANUAL" });
+        const {error:stockError}=await d.rpc("mp_set_stock", { p_listing: id, p_qty: it.qty, p_reason: data.bulk ? "BULK" : "MANUAL" });
+        if(stockError) { missing.push(`${it.sku||id}: stock update rejected`); continue; }
         if (it.price) await d.from("mp_listings").update({ price: it.price, updated_at: new Date().toISOString() }).eq("id", id);
         await lowStockCheck(d, partner, id, it.qty, (await import("./studio.server")).notifySeller);
         updated++;
@@ -433,7 +421,7 @@ export const createSellerAppointmentFn = createServerFn({ method: "POST" })
         booking_code: code, customer_phone: phone, customer_name: data.customerName, partner_id: partner.id, listing_id: listingId,
         transaction_type: tx, staff_id: data.staffId ?? null, booking_date: data.date, start_time: data.time,
         end_time: dur ? endTimeFor(data.time, dur) : null, address: data.locationType === "CUSTOMER" ? { line: data.address } : null,
-        details: { store_visit: data.locationType === "BUSINESS" && partner.kind === "furniture", package: data.appointmentType, created_by: "seller" },
+        details: { store_visit: data.locationType === "BUSINESS" && partner.kind !== "service", package: data.appointmentType, created_by: "seller" },
         status: "PROVIDER_CONFIRMED", appointment_status: "CONFIRMED", appointment_type: data.appointmentType, location_type: data.locationType,
         customer_notes: data.notes ?? null, enquiry_id: data.enquiryId ?? null, service_mode: data.locationType === "CUSTOMER" && partner.kind === "service" ? "HOME_SERVICE" : null,
       }).select("id,booking_code").single();
@@ -718,8 +706,8 @@ export const studioReportsFn = createServerFn({ method: "POST" })
       const [{ data: listings }, { data: bookings }, { data: enquiries }, { data: moves }, { data: staff }] = await Promise.all([
         d.from("mp_listings").select("id,name,sku,stock_qty,low_stock_threshold,price,is_active").eq("partner_id", partner.id),
         d.from("mp_bookings").select("id,listing_id,staff_id,appointment_status,appointment_type,transaction_type,details,amount,fee,booking_date,created_at").eq("partner_id", partner.id).gte("created_at", fromTs).lte("created_at", toTs).limit(5000),
-        partner.kind === "furniture" ? d.from("mp_enquiries").select("id,listing_id,status,created_at").eq("partner_id", partner.id).gte("created_at", fromTs).lte("created_at", toTs).limit(5000) : Promise.resolve({ data: [] }),
-        partner.kind === "furniture" ? d.from("mp_inventory_movements").select("listing_id,change,qty_after,reason,created_at").eq("partner_id", partner.id).gte("created_at", fromTs).lte("created_at", toTs).order("created_at", { ascending: false }).limit(5000) : Promise.resolve({ data: [] }),
+        partner.kind !== "service" ? d.from("mp_enquiries").select("id,listing_id,status,created_at").eq("partner_id", partner.id).gte("created_at", fromTs).lte("created_at", toTs).limit(5000) : Promise.resolve({ data: [] }),
+        partner.kind !== "service" ? d.from("mp_inventory_movements").select("listing_id,change,qty_after,reason,created_at").eq("partner_id", partner.id).gte("created_at", fromTs).lte("created_at", toTs).order("created_at", { ascending: false }).limit(5000) : Promise.resolve({ data: [] }),
         d.from("mp_staff").select("id,name").eq("partner_id", partner.id),
       ]);
       const B = (bookings ?? []) as any[]; const E = (enquiries ?? []) as any[]; const M = (moves ?? []) as any[]; const LS = (listings ?? []) as any[];

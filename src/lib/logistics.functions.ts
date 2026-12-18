@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import type {
   DeliveryAssignment,
   DeliveryPartner,
@@ -204,7 +205,7 @@ export const getLogisticsDashboardFn = createServerFn({ method: "POST" })
     if(data.driver) query=query.eq("delivery_boy_id",data.driver);
     if(data.status) query=query.eq("status",data.status);
     if(data.area) query=query.ilike("address",`%${data.area}%`);
-    const [partners,stats,rows]=await Promise.all([listPartners(),d.rpc("delivery_operational_summary",{p_from:start,p_to:end,p_driver:data.driver||null,p_status:data.status||null,p_area:data.area||null}),query]);
+    const [partners,stats,rows]=await Promise.all([listPartners(),d.rpc("delivery_operational_summary",{...(start?{p_from:start}:{}),...(end?{p_to:end}:{}),...(data.driver?{p_driver:data.driver}:{}),...(data.status?{p_status:data.status}:{}),...(data.area?{p_area:data.area}:{})}),query]);
     if(stats.error || rows.error) throw new Error("Could not load delivery operations");
     const counts=stats.data as unknown as {orders:{total:number;active:number;unassigned:number;completed:number;cancelled:number;delayed:number};partners:{online:number;available:number;busy:number;offline:number;on_break:number}};
     return {onlineDrivers:counts.partners.online,availableDrivers:counts.partners.available,busyDrivers:counts.partners.busy,offlineDrivers:counts.partners.offline,breakDrivers:counts.partners.on_break,ordersWaitingForDriver:counts.orders.unassigned,ordersInDelivery:counts.orders.active,deliveredToday:counts.orders.completed,cancelledOrders:counts.orders.cancelled,delayedOrders:counts.orders.delayed,totalOrders:counts.orders.total,averageDeliveryMinutes:null,partners,orders:(rows.data??[]).map(o=>({...o,delayed:isDeliveryDelayed(o)}))};

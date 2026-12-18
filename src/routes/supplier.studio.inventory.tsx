@@ -7,13 +7,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Switch } from "@/components/ui/switch";
 import { MultiImagePicker } from "@/components/ImagePicker";
 import { listInventoryFn, saveProductFn, deleteProductFn, setListingActiveFn, updateStockFn } from "@/lib/studio.functions";
+import { exportCSV } from "@/lib/csv";
 import { stockState, type StockState } from "@/lib/studio";
 import { useStudio, useStudioQuery } from "@/components/studio/StudioContext";
 import { ActiveBadge, ConfirmButton, Empty, ErrorBox, Field, Loading, PageHeader, Pager, StockBadge, Spinner, btnDanger, btnOutline, btnPrimary, inputCls, inr } from "@/components/studio/ui";
 
 export const Route = createFileRoute("/supplier/studio/inventory")({
   component: Inventory,
-  head: () => ({ meta: [{ title: "Inventory — Partner Studio" }, { name: "description", content: "Manage furniture products, stock and prices." }] }),
+  head: () => ({ meta: [{ title: "Inventory — Partner Studio" }, { name: "description", content: "Manage business products, stock and prices." }] }),
 });
 
 type Product = any;
@@ -60,13 +61,14 @@ function Inventory() {
   const setActive = (ids: string[], active: boolean) => run(setListingActiveFn({ data: { token, partnerId, ids, active } }), active ? "Activated" : "Deactivated").then(ok => ok && setSel(new Set()));
   const quickStock = async (p: Product, v: string) => {
     const qty = Math.round(Number(v));
-    if (!Number.isFinite(qty) || qty < 0 || qty === p.stock_qty) return;
+    if (!Number.isFinite(qty) || qty < 0 || qty === Number(p.stock_qty??0)+Number(p.reserved_stock??0)) return;
     await run(updateStockFn({ data: { token, partnerId, items: [{ id: p.id, qty }] } }), "Stock updated");
   };
 
   return (
     <div>
       <PageHeader title="Inventory" crumb="Inventory" sub="Products, prices and stock customers see.">
+        <button className={btnOutline} onClick={()=>exportCSV("partner-inventory",["id","sku","name","physical_stock","reserved_stock","available_stock","sold_qty"],(q.data?.products??[]).map(p=>[p.id,p.sku??"",p.name,Number(p.stock_qty??0)+Number(p.reserved_stock??0),p.reserved_stock??0,p.stock_qty??"",p.sold_qty??0]))}>Export CSV</button>
         <button className={btnOutline} onClick={() => setBulk(true)}><Upload className="h-4 w-4" />Bulk stock update</button>
         <button className={btnPrimary} onClick={() => setEditing(null)}><Plus className="h-4 w-4" />Add product</button>
       </PageHeader>
@@ -88,7 +90,7 @@ function Inventory() {
         </div>
       )}
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox message={(q.error as Error).message} onRetry={() => q.refetch()} /> : rows.length === 0 ? (
-        <Empty title={q.data?.products.length ? "No products match" : "No products yet"} body={q.data?.products.length ? "Try a different search or filter." : "Add your first furniture product to start selling."}>
+        <Empty title={q.data?.products.length ? "No products match" : "No products yet"} body={q.data?.products.length ? "Try a different search or filter." : "Add your first product to start selling."}>
           {!q.data?.products.length && <button className={btnPrimary} onClick={() => setEditing(null)}><Plus className="h-4 w-4" />Add product</button>}
         </Empty>
       ) : (
@@ -98,7 +100,7 @@ function Inventory() {
               <thead className="border-b border-border bg-secondary/40 text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="w-10 p-3"><input type="checkbox" aria-label="Select all on page" checked={shown.every(p => sel.has(p.id))} onChange={e => setSel(s => { const n = new Set(s); shown.forEach(p => e.target.checked ? n.add(p.id) : n.delete(p.id)); return n; })} /></th>
-                  <th className="p-3">Product</th><th className="p-3">SKU</th><th className="p-3">Category</th><th className="p-3 text-right">Price</th><th className="p-3">Quantity</th><th className="p-3">Stock</th><th className="p-3">Status</th><th className="p-3 text-right">Actions</th>
+                  <th className="p-3">Product</th><th className="p-3">SKU</th><th className="p-3">Category</th><th className="p-3 text-right">Price</th><th className="p-3">Physical stock</th><th className="p-3">Reserved / Available / Sold</th><th className="p-3">Stock</th><th className="p-3">Status</th><th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -109,7 +111,8 @@ function Inventory() {
                     <td className="p-3 text-muted-foreground">{p.sku || "—"}</td>
                     <td className="p-3">{catName(p.category_slug)}{p.subcategory ? <span className="text-muted-foreground"> · {p.subcategory}</span> : null}</td>
                     <td className="p-3 text-right tabular-nums">{inr(Number(p.price ?? 0))}</td>
-                    <td className="p-3"><input aria-label={`Stock for ${p.name}`} type="number" min={0} defaultValue={p.stock_qty ?? ""} placeholder="Set" onBlur={e => quickStock(p, e.target.value)} onKeyDown={e => e.key === "Enter" && (e.target as HTMLInputElement).blur()} className="w-20 rounded-lg border border-input bg-background px-2 py-1 text-sm tabular-nums" /></td>
+                    <td className="p-3"><input aria-label={`Stock for ${p.name}`} type="number" min={0} defaultValue={p.stock_qty==null ? "" : Number(p.stock_qty)+Number(p.reserved_stock??0)} placeholder="Set" onBlur={e => quickStock(p, e.target.value)} onKeyDown={e => e.key === "Enter" && (e.target as HTMLInputElement).blur()} className="w-20 rounded-lg border border-input bg-background px-2 py-1 text-sm tabular-nums" /></td>
+                    <td className="p-3 tabular-nums">{p.reserved_stock??0} / {p.stock_qty??"Not counted"} / {p.sold_qty??0}</td>
                     <td className="p-3"><StockBadge s={stockState(p.stock_qty, p.low_stock_threshold)} /></td>
                     <td className="p-3"><ActiveBadge on={p.is_active} /></td>
                     <td className="p-3"><div className="flex justify-end gap-1">
@@ -139,7 +142,7 @@ function ProductDialog({ product, categories, onClose, onSaved }: { product: Pro
   const [f, setF] = useState({
     name: product?.name ?? "", sku: product?.sku ?? "", category: product?.category_slug ?? categories[0]?.slug ?? "", subcategory: product?.subcategory ?? "",
     description: product?.description ?? "", images: (product?.images ?? []) as string[], price: product?.price != null ? String(product.price) : "",
-    mrp: product?.mrp != null ? String(product.mrp) : "", stock: product?.stock_qty != null ? String(product.stock_qty) : "", low: String(product?.low_stock_threshold ?? 3),
+    mrp: product?.mrp != null ? String(product.mrp) : "", stock: product?.stock_qty != null ? String(Number(product.stock_qty)+Number(product.reserved_stock??0)) : "", low: String(product?.low_stock_threshold ?? 3),
     brand: a.brand ?? "", material: a.material ?? "", colour: a.colour ?? "", dimensions: a.dimensions ?? "", weight: a.weight ?? "",
     delivery: a.delivery_available ?? !!a.delivery, assembly: !!a.assembly, installation: !!a.installation, active: product?.is_active ?? true,
   });
@@ -150,7 +153,7 @@ function ProductDialog({ product, categories, onClose, onSaved }: { product: Pro
     e.preventDefault();
     const price = Number(f.price), stock = Math.round(Number(f.stock));
     if (!f.name.trim() || !(price > 0)) return void toast.error("Add a product name and a selling price.");
-    if (f.stock === "" || !Number.isFinite(stock) || stock < 0) return void toast.error("Enter the available quantity.");
+    if (f.stock === "" || !Number.isFinite(stock) || stock < 0) return void toast.error("Enter the physical quantity.");
     if (!f.images.length) return void toast.error("Add at least one photo.");
     setBusy(true);
     const r = await saveProductFn({ data: {

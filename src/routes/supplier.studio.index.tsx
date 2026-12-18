@@ -16,7 +16,7 @@ function Overview() {
   if (q.error) return <ErrorBox message={(q.error as Error).message} onRetry={() => q.refetch()} />;
   const o = q.data!;
   const k = o.kpis as unknown as Record<string, number>;
-  const furniture = o.kind === "furniture";
+  const furniture = o.kind !== "service";
   return (
     <div className="space-y-5">
       <PageHeader title={`Welcome, ${me?.partner.name}`} sub={furniture ? "Inventory, appointments and customer enquiries at a glance." : "Today's schedule, requests and earnings at a glance."} />

@@ -112,6 +112,7 @@ import { Route as SupplierStudioCustomersRouteImport } from './routes/supplier.s
 import { Route as SupplierStudioEnquiriesRouteImport } from './routes/supplier.studio.enquiries'
 import { Route as SupplierStudioInventoryRouteImport } from './routes/supplier.studio.inventory'
 import { Route as SupplierStudioNotificationsRouteImport } from './routes/supplier.studio.notifications'
+import { Route as SupplierStudioOrdersRouteImport } from './routes/supplier.studio.orders'
 import { Route as SupplierStudioProfessionalsRouteImport } from './routes/supplier.studio.professionals'
 import { Route as SupplierStudioProfileRouteImport } from './routes/supplier.studio.profile'
 import { Route as SupplierStudioReportsRouteImport } from './routes/supplier.studio.reports'
@@ -641,6 +642,11 @@ const SupplierStudioNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => SupplierStudioRoute,
   } as any)
+const SupplierStudioOrdersRoute = SupplierStudioOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => SupplierStudioRoute,
+} as any)
 const SupplierStudioProfessionalsRoute =
   SupplierStudioProfessionalsRouteImport.update({
     id: '/professionals',
@@ -776,6 +782,7 @@ export interface FileRoutesByFullPath {
   '/supplier/studio/enquiries': typeof SupplierStudioEnquiriesRoute
   '/supplier/studio/inventory': typeof SupplierStudioInventoryRoute
   '/supplier/studio/notifications': typeof SupplierStudioNotificationsRoute
+  '/supplier/studio/orders': typeof SupplierStudioOrdersRoute
   '/supplier/studio/professionals': typeof SupplierStudioProfessionalsRoute
   '/supplier/studio/profile': typeof SupplierStudioProfileRoute
   '/supplier/studio/reports': typeof SupplierStudioReportsRoute
@@ -883,6 +890,7 @@ export interface FileRoutesByTo {
   '/supplier/studio/enquiries': typeof SupplierStudioEnquiriesRoute
   '/supplier/studio/inventory': typeof SupplierStudioInventoryRoute
   '/supplier/studio/notifications': typeof SupplierStudioNotificationsRoute
+  '/supplier/studio/orders': typeof SupplierStudioOrdersRoute
   '/supplier/studio/professionals': typeof SupplierStudioProfessionalsRoute
   '/supplier/studio/profile': typeof SupplierStudioProfileRoute
   '/supplier/studio/reports': typeof SupplierStudioReportsRoute
@@ -995,6 +1003,7 @@ export interface FileRoutesById {
   '/supplier/studio/enquiries': typeof SupplierStudioEnquiriesRoute
   '/supplier/studio/inventory': typeof SupplierStudioInventoryRoute
   '/supplier/studio/notifications': typeof SupplierStudioNotificationsRoute
+  '/supplier/studio/orders': typeof SupplierStudioOrdersRoute
   '/supplier/studio/professionals': typeof SupplierStudioProfessionalsRoute
   '/supplier/studio/profile': typeof SupplierStudioProfileRoute
   '/supplier/studio/reports': typeof SupplierStudioReportsRoute
@@ -1108,6 +1117,7 @@ export interface FileRouteTypes {
     | '/supplier/studio/enquiries'
     | '/supplier/studio/inventory'
     | '/supplier/studio/notifications'
+    | '/supplier/studio/orders'
     | '/supplier/studio/professionals'
     | '/supplier/studio/profile'
     | '/supplier/studio/reports'
@@ -1215,6 +1225,7 @@ export interface FileRouteTypes {
     | '/supplier/studio/enquiries'
     | '/supplier/studio/inventory'
     | '/supplier/studio/notifications'
+    | '/supplier/studio/orders'
     | '/supplier/studio/professionals'
     | '/supplier/studio/profile'
     | '/supplier/studio/reports'
@@ -1326,6 +1337,7 @@ export interface FileRouteTypes {
     | '/supplier/studio/enquiries'
     | '/supplier/studio/inventory'
     | '/supplier/studio/notifications'
+    | '/supplier/studio/orders'
     | '/supplier/studio/professionals'
     | '/supplier/studio/profile'
     | '/supplier/studio/reports'
@@ -2108,6 +2120,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierStudioNotificationsRouteImport
       parentRoute: typeof SupplierStudioRoute
     }
+    '/supplier/studio/orders': {
+      id: '/supplier/studio/orders'
+      path: '/orders'
+      fullPath: '/supplier/studio/orders'
+      preLoaderRoute: typeof SupplierStudioOrdersRouteImport
+      parentRoute: typeof SupplierStudioRoute
+    }
     '/supplier/studio/professionals': {
       id: '/supplier/studio/professionals'
       path: '/professionals'
@@ -2259,6 +2278,7 @@ interface SupplierStudioRouteChildren {
   SupplierStudioEnquiriesRoute: typeof SupplierStudioEnquiriesRoute
   SupplierStudioInventoryRoute: typeof SupplierStudioInventoryRoute
   SupplierStudioNotificationsRoute: typeof SupplierStudioNotificationsRoute
+  SupplierStudioOrdersRoute: typeof SupplierStudioOrdersRoute
   SupplierStudioProfessionalsRoute: typeof SupplierStudioProfessionalsRoute
   SupplierStudioProfileRoute: typeof SupplierStudioProfileRoute
   SupplierStudioReportsRoute: typeof SupplierStudioReportsRoute
@@ -2275,6 +2295,7 @@ const SupplierStudioRouteChildren: SupplierStudioRouteChildren = {
   SupplierStudioEnquiriesRoute: SupplierStudioEnquiriesRoute,
   SupplierStudioInventoryRoute: SupplierStudioInventoryRoute,
   SupplierStudioNotificationsRoute: SupplierStudioNotificationsRoute,
+  SupplierStudioOrdersRoute: SupplierStudioOrdersRoute,
   SupplierStudioProfessionalsRoute: SupplierStudioProfessionalsRoute,
   SupplierStudioProfileRoute: SupplierStudioProfileRoute,
   SupplierStudioReportsRoute: SupplierStudioReportsRoute,

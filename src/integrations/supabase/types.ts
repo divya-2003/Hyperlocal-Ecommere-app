@@ -2139,6 +2139,7 @@ export type Database = {
           partner_id: string
           qty_after: number
           reason: string
+          reservation_status: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2150,6 +2151,7 @@ export type Database = {
           partner_id: string
           qty_after: number
           reason: string
+          reservation_status?: string | null
         }
         Update: {
           booking_id?: string | null
@@ -2160,6 +2162,7 @@ export type Database = {
           partner_id?: string
           qty_after?: number
           reason?: string
+          reservation_status?: string | null
         }
         Relationships: [
           {
@@ -2206,10 +2209,12 @@ export type Database = {
           partner_id: string
           price: number | null
           rating: number
+          reserved_stock: number
           review_count: number
           service_area: string | null
           service_modes: string[]
           sku: string | null
+          sold_qty: number
           starting_price: number | null
           stock_qty: number | null
           subcategory: string | null
@@ -2238,10 +2243,12 @@ export type Database = {
           partner_id: string
           price?: number | null
           rating?: number
+          reserved_stock?: number
           review_count?: number
           service_area?: string | null
           service_modes?: string[]
           sku?: string | null
+          sold_qty?: number
           starting_price?: number | null
           stock_qty?: number | null
           subcategory?: string | null
@@ -2269,10 +2276,12 @@ export type Database = {
           partner_id?: string
           price?: number | null
           rating?: number
+          reserved_stock?: number
           review_count?: number
           service_area?: string | null
           service_modes?: string[]
           sku?: string | null
+          sold_qty?: number
           starting_price?: number | null
           stock_qty?: number | null
           subcategory?: string | null
@@ -4021,6 +4030,15 @@ export type Database = {
       skip_whatsapp_promo: {
         Args: { p_admin: string; p_customer: string }
         Returns: number
+      }
+      studio_save_product_stock: {
+        Args: {
+          p_id: string
+          p_partner: string
+          p_product: Json
+          p_qty: number
+        }
+        Returns: string
       }
       wa_campaign_eligible: { Args: { p_customer: string }; Returns: boolean }
       wa_customer_has_order: { Args: { p_customer: string }; Returns: boolean }
