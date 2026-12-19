@@ -4031,6 +4031,7 @@ export type Database = {
         Args: { p_admin: string; p_customer: string }
         Returns: number
       }
+      studio_operational_counts: { Args: { p_partner: string }; Returns: Json }
       studio_save_product_stock: {
         Args: {
           p_id: string

@@ -23,7 +23,7 @@ export const actStudioOrderFn=createServerFn({method:"POST"}).inputValidator((d:
     const {data:updated,error:saveError}=await d.from("mp_bookings").update({status:next}).eq("id",o.id).eq("partner_id",partner.id).eq("status",o.status).select("id").maybeSingle();
     if(saveError || !updated) throw new Error("The order changed. Refresh before trying again.");
     await d.from("mp_booking_status_history").insert({booking_id:o.id,status:next,note:`Seller: ${data.action.toLowerCase()}`});
-    await notifyCustomer(o.customer_phone,{type:next==="CANCELLED"?"BOOKING_CANCELLED":next==="SERVICE_COMPLETED"?"BOOKING_COMPLETED":"BOOKING_UPDATED",refId:o.id,body:`Your order with ${partner.name} is ${next.toLowerCase().replaceAll("_"," ")}.`});
+    await notifyCustomer(o.customer_phone,{type:next==="CANCELLED"?"BOOKING_CANCELLED":next==="SERVICE_COMPLETED"?"BOOKING_COMPLETED":next==="SERVICE_STARTED"?"ORDER_PREPARING":"BOOKING_CONFIRMED",refId:o.id,body:`Your order with ${partner.name} is ${next.toLowerCase().replaceAll("_"," ")}.`});
     return {status:next};
   });
 });

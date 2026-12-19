@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Switch } from "@/components/ui/switch";
 import { MultiImagePicker } from "@/components/ImagePicker";
 import { listInventoryFn, saveProductFn, deleteProductFn, setListingActiveFn, updateStockFn } from "@/lib/studio.functions";
-import { exportCSV } from "@/lib/csv";
+import { buildCsv,downloadCsv } from "@/lib/csv";
 import { stockState, type StockState } from "@/lib/studio";
 import { useStudio, useStudioQuery } from "@/components/studio/StudioContext";
 import { ActiveBadge, ConfirmButton, Empty, ErrorBox, Field, Loading, PageHeader, Pager, StockBadge, Spinner, btnDanger, btnOutline, btnPrimary, inputCls, inr } from "@/components/studio/ui";
@@ -68,7 +68,7 @@ function Inventory() {
   return (
     <div>
       <PageHeader title="Inventory" crumb="Inventory" sub="Products, prices and stock customers see.">
-        <button className={btnOutline} onClick={()=>exportCSV("partner-inventory",["id","sku","name","physical_stock","reserved_stock","available_stock","sold_qty"],(q.data?.products??[]).map(p=>[p.id,p.sku??"",p.name,Number(p.stock_qty??0)+Number(p.reserved_stock??0),p.reserved_stock??0,p.stock_qty??"",p.sold_qty??0]))}>Export CSV</button>
+        <button className={btnOutline} onClick={()=>downloadCsv("partner-inventory.csv",buildCsv((q.data?.products??[]).map(p=>[p.id,p.sku??"",p.name,Number(p.stock_qty??0)+Number(p.reserved_stock??0),p.reserved_stock??0,p.stock_qty??"",p.sold_qty??0]),["id","sku","name","physical_stock","reserved_stock","available_stock","sold_qty"].map((key,i)=>({key,label:key,get:(r:unknown[])=>r[i]}))))}>Export CSV</button>
         <button className={btnOutline} onClick={() => setBulk(true)}><Upload className="h-4 w-4" />Bulk stock update</button>
         <button className={btnPrimary} onClick={() => setEditing(null)}><Plus className="h-4 w-4" />Add product</button>
       </PageHeader>
