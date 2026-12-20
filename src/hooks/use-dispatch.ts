@@ -38,17 +38,17 @@ export function useDriverDispatch(token: string | null, enabled: boolean) {
     if (!token || !enabled) return;
     void refresh();
     const timer = setInterval(refresh, 8_000);
-    const channel = supabase
-      .channel("dispatch-offers")
-      .on("postgres_changes", { event: "*", schema: "public", table: "delivery_assignments" }, () => {
-        void refresh();
-      })
-      .subscribe();
-    return () => {
-      clearInterval(timer);
-      void supabase.removeChannel(channel);
-    };
+    return () => clearInterval(timer);
   }, [token, enabled, refresh]);
+  const driverId=partner?.driverId;
+  useEffect(()=>{
+    if(!enabled || !token || !driverId) return;
+    const channel=supabase.channel(`dispatch-${driverId}-${crypto.randomUUID()}`)
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"delivery_assignments",filter:`driver_id=eq.${driverId}`},()=>void refresh())
+      .on("postgres_changes",{event:"UPDATE",schema:"public",table:"delivery_assignments",filter:`driver_id=eq.${driverId}`},()=>void refresh())
+      .subscribe(status=>{if(status==="SUBSCRIBED") void refresh();});
+    return ()=>{void supabase.removeChannel(channel);};
+  },[driverId,enabled,token,refresh]);
 
   return { offer, partner, trip, refresh };
 }

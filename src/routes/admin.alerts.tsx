@@ -7,6 +7,7 @@ import {
   listNotificationSettingsFn, saveNotificationRecipientFn, deleteNotificationRecipientFn,
   sendTestNotificationFn, runInventoryDigestFn, retryNotificationFn,
 } from "@/lib/notifications.functions";
+import { OperationalNotices } from "@/components/admin/OperationalNotices";
 import { toE164 } from "@/lib/phone";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 
@@ -85,6 +86,7 @@ function AlertSettingsPage() {
 
   return (
     <div className="space-y-4">
+      <OperationalNotices />
       <div className="flex flex-wrap items-center gap-2">
         <div>
           <h1 className="font-display text-2xl font-extrabold">Alert settings</h1>

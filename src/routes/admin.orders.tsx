@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useOrders, useDrivers, type OrderStatus } from "@/lib/store";
+import { OperationalOrderMonitor } from "@/components/admin/OperationalOrderMonitor";
 import { formatINR } from "@/lib/data";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/admin/orders")({ component: OrdersAdmin });
+export const Route = createFileRoute("/admin/orders")({ component: OrdersAdmin,head:()=>({meta:[{title:"Orders — Kartogo Admin"},{name:"description",content:"Monitor all supported order sources while preserving their individual workflows."},{name:"robots",content:"noindex"}]}) });
 
 const STATUSES: { key: OrderStatus; label: string }[] = [
   { key: "placed", label: "Placed" },
@@ -106,6 +107,7 @@ function OrdersAdmin() {
         <p className="text-sm text-muted-foreground">{orders.length} total · {orders.filter(o => o.status !== "delivered" && o.status !== "cancelled").length} pending</p>
       </div>
 
+      <OperationalOrderMonitor />
       <div className="flex flex-wrap gap-2">
         <Chip active={tab === "all"} onClick={() => setTab("all")} label={`All (${orders.length})`} />
         {STATUSES.map(s => (

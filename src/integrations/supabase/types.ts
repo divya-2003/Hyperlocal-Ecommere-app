@@ -1425,6 +1425,7 @@ export type Database = {
           product_id: string | null
           purchase_order_id: string | null
           read: boolean
+          source_key: string | null
           supplier_id: string | null
           title: string
         }
@@ -1439,6 +1440,7 @@ export type Database = {
           product_id?: string | null
           purchase_order_id?: string | null
           read?: boolean
+          source_key?: string | null
           supplier_id?: string | null
           title: string
         }
@@ -1452,6 +1454,7 @@ export type Database = {
           product_id?: string | null
           purchase_order_id?: string | null
           read?: boolean
+          source_key?: string | null
           supplier_id?: string | null
           title?: string
         }
@@ -3893,6 +3896,27 @@ export type Database = {
       }
     }
     Views: {
+      admin_operational_order_index: {
+        Row: {
+          cancelled: boolean | null
+          completed: boolean | null
+          created_at: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          id: string | null
+          order_type: string | null
+          partner_name: string | null
+          partner_ref: string | null
+          reference: string | null
+          source: string | null
+          status: string | null
+          terminal: boolean | null
+          title: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       catalog_stock_projection: {
         Row: {
           available_stock: number | null
@@ -3954,6 +3978,10 @@ export type Database = {
           p_type: string
         }
         Returns: number
+      }
+      admin_operational_summary: {
+        Args: { p_from?: string; p_include_print?: boolean; p_to?: string }
+        Returns: Json
       }
       claim_delivery_trip: {
         Args: { p_driver: string; p_orders: string[]; p_stops: Json }

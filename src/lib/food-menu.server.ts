@@ -2,7 +2,7 @@
 // manage them from the kitchen portal). Kitchen details (name, photo, ETA)
 // still come from the static list in food.ts. The static dishes are only a
 // fallback for dishes that were never copied into the database.
-import { KITCHENS, findDish, type Dish, type Kitchen } from "./food";
+import { KITCHENS, type Dish, type Kitchen } from "./food";
 
 export type MenuDish = Dish & { available: boolean; sort: number };
 export type MenuKitchen = Omit<Kitchen, "dishes"> & { dishes: MenuDish[] };
@@ -37,11 +37,12 @@ export async function loadKitchenMenus(includeHidden = false): Promise<MenuKitch
   const { data, error } = await (await db()).from("kitchen_dishes")
     .select("id,kitchen_id,name,price,veg,description,image,bestseller,addons,is_available,sort")
     .order("sort", { ascending: true }).order("created_at", { ascending: true }).limit(2000);
-  const rows = (error ? [] : (data ?? [])) as Row[];
+  if(error) throw new Error("The live food menu is unavailable");
+  const rows = (data ?? []) as Row[];
   return KITCHENS.map(({ dishes, ...k }) => {
     const own = rows.filter((r) => r.kitchen_id === k.id).map(rowToDish);
     // Kitchens never copied into the database keep their original menu.
-    const list: MenuDish[] = own.length > 0 ? own : dishes.map((d, i) => ({ ...d, available: true, sort: i }));
+    const list: MenuDish[] = own;
     return { ...k, dishes: includeHidden ? list : list.filter((d) => d.available) };
   });
 }
@@ -57,5 +58,5 @@ export async function findLiveDish(dishId: string): Promise<{ kitchen: Kitchen; 
     const kitchen = KITCHENS.find((k) => k.id === row.kitchen_id);
     return kitchen ? { kitchen, dish: rowToDish(row) } : null;
   }
-  return findDish(dishId) ?? null;
+  return null;
 }

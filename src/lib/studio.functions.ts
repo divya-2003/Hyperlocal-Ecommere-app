@@ -57,6 +57,8 @@ export const studioOverviewFn = createServerFn({ method: "POST" })
         d.from("mp_booking_status_history").select("status,note,created_at,booking:mp_bookings!inner(partner_id,booking_code)").eq("booking.partner_id", partner.id).order("created_at", { ascending: false }).limit(8),
         partner.kind !== "service" ? d.from("mp_inventory_movements").select("change,qty_after,reason,created_at,listing:mp_listings(name)").eq("partner_id", partner.id).order("created_at", { ascending: false }).limit(8) : Promise.resolve({ data: [] }),
       ]);
+      const {data:exact,error:countError}=await d.rpc("studio_operational_counts",{p_partner:partner.id});
+      if(countError || !exact) throw new Error("Operational totals are unavailable");
       const L2 = (listings ?? []) as any[];
       const B = (bookings ?? []) as any[];
       const E = (enquiries ?? []) as any[];
@@ -71,12 +73,13 @@ export const studioOverviewFn = createServerFn({ method: "POST" })
         ...((moves ?? []) as any[]).map(m => ({ at: m.created_at, text: `${m.listing?.name ?? "Product"}: stock ${m.change > 0 ? "+" : ""}${m.change} → ${m.qty_after} (${String(m.reason).toLowerCase().replace("_", " ")})` })),
       ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10);
       return {
+        operational:exact,
         kind: partner.kind,
         kpis: partner.kind !== "service" ? {
-          totalProducts: L2.length, activeProducts: L2.filter(l => l.is_active).length,
-          outOfStock: states.filter(s => s === "out").length, lowStock: states.filter(s => s === "low").length,
-          todaysAppointments: todays.length, pendingAppointments: B.filter(b => b.appointment_status === "PENDING").length,
-          newEnquiries: E.filter(e => e.status === "NEW").length,
+          totalProducts: exact.inventory.total_products, activeProducts: exact.inventory.active_products,
+          outOfStock: exact.inventory.out_of_stock, lowStock: exact.inventory.low_stock,
+          todaysAppointments: exact.orders.todays_appointments, pendingAppointments: exact.orders.pending_appointments,
+          newEnquiries: exact.enquiries.new_enquiries,
         } : {
           todaysAppointments: todays.length,
           upcomingAppointments: B.filter(b => (b.booking_date ?? "") > today && ["CONFIRMED", "RESCHEDULED"].includes(b.appointment_status)).length,
@@ -92,11 +95,11 @@ export const studioOverviewFn = createServerFn({ method: "POST" })
         inventoryAlerts: L2.map((l, i) => ({ ...l, state: states[i] })).filter(l => l.state === "out" || l.state === "low").slice(0, 8),
         activity,
         performance: {
-          bookings30: recent30.length,
-          completed30: recent30.filter(b => b.appointment_status === "COMPLETED").length,
-          cancelled30: recent30.filter(b => ["CANCELLED", "REJECTED", "NO_SHOW"].includes(b.appointment_status)).length,
+          bookings30: exact.orders.bookings30,
+          completed30: exact.orders.completed30,
+          cancelled30: exact.orders.cancelled30,
           revenue30: recent30.filter(b => b.appointment_status === "COMPLETED").reduce((s, b) => s + Number(b.amount ?? 0) + Number(b.fee ?? 0), 0),
-          enquiries30: E.filter(e => e.created_at >= since).length,
+          enquiries30: exact.enquiries.enquiries30,
         },
       };
     });

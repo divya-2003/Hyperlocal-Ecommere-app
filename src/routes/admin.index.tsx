@@ -8,10 +8,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { PendingTopups } from "@/components/PendingTopups";
 import { StaffAccountCard } from "@/components/StaffAccountCard";
 import { AdminUsagePanel } from "@/components/admin/AdminUsagePanel";
+import { OperationalOverview } from "@/components/admin/OperationalOverview";
 import { MorningBriefing } from "@/components/admin/MorningBriefing";
 import { IndianRupee, ShoppingBag, AlertTriangle, Truck } from "lucide-react";
 
-export const Route = createFileRoute("/admin/")({ component: Dashboard });
+export const Route = createFileRoute("/admin/")({ component: Dashboard,head:()=>({meta:[{title:"Operational dashboard — Kartogo Admin"},{name:"description",content:"Real operational counts across Kartogo orders, inventory, partners and deliveries."},{name:"robots",content:"noindex"}]}) });
 
 // --- Financial assumptions used to derive the P&L breakdown ---------------
 // These rates make the cost/profit estimate transparent. Adjust here to match
@@ -122,6 +123,7 @@ function Dashboard() {
         <p className="text-sm text-muted-foreground">Today's snapshot for Kartogo Ongole</p>
       </div>
 
+      <OperationalOverview />
       <MorningBriefing />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
