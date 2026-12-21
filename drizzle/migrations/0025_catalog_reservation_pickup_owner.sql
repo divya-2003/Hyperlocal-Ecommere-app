@@ -1,0 +1,7 @@
+ALTER TABLE public.catalog_stock_reservations ADD COLUMN IF NOT EXISTS market_id uuid REFERENCES public.partner_markets(id);
+CREATE INDEX IF NOT EXISTS catalog_stock_reservation_market ON public.catalog_stock_reservations(market_id);
+COMMENT ON COLUMN public.catalog_stock_reservations.market_id IS 'Pickup owner captured at reservation time; null legacy ownership must fail closed in dispatch.';
+UPDATE public.catalog_stock_reservations r SET market_id=c.market_id FROM public.catalog_items c WHERE c.id=r.product_id AND r.market_id IS NULL;
+CREATE OR REPLACE FUNCTION public.capture_catalog_pickup_owner() RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$ BEGIN IF TG_TABLE_NAME='catalog_stock_reservations' THEN SELECT market_id INTO NEW.market_id FROM public.catalog_items WHERE id=NEW.product_id; ELSE IF NEW.market_id IS DISTINCT FROM OLD.market_id AND EXISTS(SELECT 1 FROM public.catalog_stock_reservations WHERE product_id=NEW.id AND status='held') THEN RAISE EXCEPTION 'Finish or cancel reserved orders before changing the pickup store'; END IF; END IF; RETURN NEW; END $$;
+CREATE TRIGGER catalog_reservation_pickup_owner BEFORE INSERT ON public.catalog_stock_reservations FOR EACH ROW EXECUTE FUNCTION public.capture_catalog_pickup_owner();
+CREATE TRIGGER catalog_pickup_owner_guard BEFORE UPDATE OF market_id ON public.catalog_items FOR EACH ROW EXECUTE FUNCTION public.capture_catalog_pickup_owner();

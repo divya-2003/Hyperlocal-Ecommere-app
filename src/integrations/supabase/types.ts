@@ -433,6 +433,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          market_id: string | null
           order_id: string
           product_id: string
           quantity: number
@@ -443,6 +444,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          market_id?: string | null
           order_id: string
           product_id: string
           quantity: number
@@ -452,13 +454,22 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          market_id?: string | null
           order_id?: string
           product_id?: string
           quantity?: number
           status?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "catalog_stock_reservations_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "partner_markets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       category_product_ranks: {
         Row: {
@@ -2672,6 +2683,7 @@ export type Database = {
           created_at: string
           delivered_at: string | null
           error_message: string | null
+          event_key: string | null
           fcm_token: string | null
           id: string
           notification_type: string
@@ -2690,6 +2702,7 @@ export type Database = {
           created_at?: string
           delivered_at?: string | null
           error_message?: string | null
+          event_key?: string | null
           fcm_token?: string | null
           id?: string
           notification_type: string
@@ -2707,6 +2720,7 @@ export type Database = {
           created_at?: string
           delivered_at?: string | null
           error_message?: string | null
+          event_key?: string | null
           fcm_token?: string | null
           id?: string
           notification_type?: string

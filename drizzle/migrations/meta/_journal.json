@@ -176,6 +176,20 @@
       "when": 1797743092668,
       "tag": "0024_unified_operational_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797823044130,
+      "tag": "0025_catalog_reservation_pickup_owner",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797823187495,
+      "tag": "0026_notification_event_identity",
+      "breakpoints": true
     }
   ]
 }

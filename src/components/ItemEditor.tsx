@@ -6,6 +6,7 @@ import type { Product } from "@/lib/data";
 import { MultiImagePicker } from "@/components/ImagePicker";
 import { guessCategory } from "@/lib/category-guess";
 import { suggestCategoryFn } from "@/lib/category.functions";
+import { listPartnerMarketsFn } from "@/lib/partners.functions";
 import { validateCatalogProduct } from "@/lib/catalog-validation";
 
 function readToken(key: string): string | undefined {
@@ -37,6 +38,8 @@ export function ItemEditor({
   requireDetails?: boolean;
 }) {
   const [p, setP] = useState<Product>(product);
+  const [markets,setMarkets]=useState<{id:string;name:string}[]>([]);
+  useEffect(()=>{let active=true;const token=readToken("qk_admin_token");if(token) void listPartnerMarketsFn({data:{adminToken:token}}).then(rows=>{if(active)setMarkets(rows);}).catch(()=>{});return ()=>{active=false;};},[]);
   const [noExpiry, setNoExpiry] = useState(!!product.id && !!product.name && !product.expiryDate);
   // The category follows the name automatically until the person picks one by hand.
   const isNew = !product.name;
@@ -170,6 +173,7 @@ export function ItemEditor({
               <input value={p.batchNumber ?? ""} onChange={(e) => setP({ ...p, batchNumber: e.target.value || undefined })} placeholder="Optional" className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none" />
             </label>
           </div>
+          {markets.length>0&&<label className="block text-xs font-semibold">Pickup / partner store<select aria-label="Product pickup store" value={p.marketId??""} onChange={e=>setP({...p,marketId:e.target.value||undefined})} className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"><option value="">Not assigned — automatic dispatch unavailable</option>{markets.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
           <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={p.isActive !== false} onChange={(e) => setP({ ...p, isActive: e.target.checked })} />
             Active and visible to customers when in stock

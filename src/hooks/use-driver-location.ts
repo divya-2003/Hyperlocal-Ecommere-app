@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { GPS_INTERVAL_MS, GPS_MIN_MOVE_METERS, type DriverStatus, type GeoPoint } from "@/lib/logistics/types";
+import { GPS_INTERVAL_MS, GPS_MIN_MOVE_METERS, DRIVER_STALE_MS, type DriverStatus, type GeoPoint } from "@/lib/logistics/types";
 import { haversineMeters } from "@/lib/logistics/geo";
 import { pingDriverLocationFn } from "@/lib/logistics.functions";
 
@@ -75,6 +75,7 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
     if (!enabled || !token) {
       latest.current = null;
       lastSent.current = null;
+      queue.current=[];writeQueue([]);
       return;
     }
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -82,6 +83,7 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
       return;
     }
 
+    let stopped=false;
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         latest.current = pos;
@@ -127,8 +129,9 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
       }
 
       // Drain oldest-first; stop at the first failure and retry next tick.
-      while (queue.current.length > 0) {
+      while (!stopped && queue.current.length > 0) {
         const ping = queue.current[0]!;
+        if(Date.now()-ping.at>DRIVER_STALE_MS){queue.current.shift();continue;}
         try {
           const res = await pingDriverLocationFn({
             data: {
@@ -140,6 +143,7 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
               heading: ping.heading,
             },
           });
+          if(stopped) return;
           queue.current.shift();
           if (res?.accepted || res?.reason === "no_movement") {
             lastSent.current = { lat: ping.lat, lng: ping.lng };
@@ -160,6 +164,7 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
     }, GPS_INTERVAL_MS);
 
     return () => {
+      stopped=true;
       navigator.geolocation.clearWatch(watchId);
       clearInterval(timer);
     };

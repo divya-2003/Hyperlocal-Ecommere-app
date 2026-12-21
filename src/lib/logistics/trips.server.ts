@@ -11,14 +11,15 @@ export async function orderPickups(orderId: string): Promise<TripStop[]> {
   const { data: order } = await d.from("app_orders").select("items").eq("id", orderId).maybeSingle();
   if (!order) return [];
   const lines = order.items as { productId: string }[];
-  const [{ data: holds }, { data: stock }, { data: markets }] = await Promise.all([
+  const [{ data: holds }, { data: catalogHolds }, { data: stock }, { data: markets }] = await Promise.all([
     d.from("inventory_reservations").select("market_id,product_id,status").eq("order_id", orderId),
+    d.from("catalog_stock_reservations").select("market_id,product_id,status").eq("order_id",orderId),
     d.from("inventory_items").select("market_id,product_id").in("product_id", lines.map(i => i.productId)),
     d.from("partner_markets").select("id,name,address,lat,lng,is_active,prep_minutes").eq("is_active", true),
   ]);
   const ids = new Set<string>();
   for (const line of lines) {
-    const allocated = [...new Set((holds ?? []).filter(h => h.product_id === line.productId && h.status !== "released").map(h => h.market_id))];
+    const allocated = [...new Set([...(holds ?? []),...(catalogHolds ?? [])].filter(h => h.product_id === line.productId && h.status !== "released" && h.market_id).map(h => h.market_id!))];
     const owners = allocated.length ? allocated : [...new Set((stock ?? []).filter(s => s.product_id === line.productId).map(s => s.market_id))];
     if (!owners.length || (!allocated.length && owners.length !== 1)) return []; // Split reservations are authoritative; legacy ownership must be unique.
     for (const id of owners) ids.add(id);

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAuth, useCatalog } from "@/lib/store";
 import { customerActivityFn, deleteCustomerEventsFn } from "@/lib/customer-activity.functions";
+import { CustomerRecordsPanel } from "@/components/admin/CustomerRecordsPanel";
 import { EVENT_LABELS, INCOMPLETE_LABELS, type ActivityEvent, type CustomerActivity } from "@/lib/customer-activity";
 
 export const Route = createFileRoute("/admin/customers")({
