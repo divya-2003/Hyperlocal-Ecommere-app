@@ -1,3 +1,4 @@
+import {parseCsvRecords} from "./csv";
 // Shared, browser- and server-safe product catalogue validation and CSV parsing.
 
 export type CatalogValidationInput = {
@@ -31,7 +32,7 @@ export function validateCatalogProduct(input: CatalogValidationInput, todayIso?:
   if (input.gstPercent != null && (!Number.isFinite(input.gstPercent) || input.gstPercent < 0 || input.gstPercent > 28)) {
     return "GST must be between 0% and 28%";
   }
-  if (!Number.isFinite(input.stock) || input.stock < 0 || input.stock > 1_000_000) {
+  if (!Number.isInteger(input.stock) || input.stock < 0 || input.stock > 1_000_000) {
     return "Stock must be between 0 and 1,000,000";
   }
   if (input.maxPerOrder != null && (input.maxPerOrder < 0 || input.maxPerOrder > 500)) {
@@ -65,30 +66,10 @@ export type InventoryCsvRow = {
  * current_stock (or stock), reorder_level, selling_price (or price), batch_number, expiry_date.
  */
 export function parseInventoryCsv(csvText: string): { rows: InventoryCsvRow[]; errors: string[] } {
-  const lines = csvText.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter((l) => l.trim().length > 0);
-  if (lines.length < 2) return { rows: [], errors: ["CSV must include a header row and at least one product row"] };
-
-  const splitLine = (line: string): string[] => {
-    const out: string[] = [];
-    let cur = "";
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') {
-        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
-        else inQuotes = !inQuotes;
-      } else if (ch === "," && !inQuotes) {
-        out.push(cur.trim());
-        cur = "";
-      } else {
-        cur += ch;
-      }
-    }
-    out.push(cur.trim());
-    return out;
-  };
-
-  const header = splitLine(lines[0] ?? "").map((h) => h.toLowerCase().replace(/[^a-z0-9]+/g, "_"));
+  let records:string[][];
+  try {records=parseCsvRecords(csvText);}catch(e){return {rows:[],errors:[e instanceof Error?e.message:"Invalid CSV"]};}
+  if(records.length<2) return {rows:[],errors:["CSV must include a header row and at least one product row"]};
+  const header=(records[0]??[]).map(h=>h.toLowerCase().replace(/[^a-z0-9]+/g,"_"));
   const col = (...names: string[]) => header.findIndex((h) => names.includes(h));
   const iId = col("product_id", "id");
   const iName = col("product_name", "name");
@@ -106,17 +87,20 @@ export function parseInventoryCsv(csvText: string): { rows: InventoryCsvRow[]; e
 
   const rows: InventoryCsvRow[] = [];
   const errors: string[] = [];
-  for (let r = 1; r < lines.length; r++) {
-    const cells = splitLine(lines[r] ?? "");
+  const seen=new Set<string>();
+  for (let r = 1; r < records.length; r++) {
+    const cells = records[r]??[];
     const get = (idx: number) => (idx >= 0 ? (cells[idx] ?? "").trim() : "");
     const productId = get(iId);
     const rawStock = Number(get(iStock));
     if (!productId) { errors.push(`Row ${r + 1}: missing product_id`); continue; }
-    if (!Number.isFinite(rawStock) || rawStock < 0) { errors.push(`Row ${r + 1} (${productId}): invalid stock`); continue; }
+    if (!get(iStock) || !Number.isInteger(rawStock) || rawStock < 0 || rawStock>1_000_000) { errors.push(`Row ${r + 1} (${productId}): invalid stock`); continue; }
+    if(seen.has(productId)){errors.push(`Row ${r+1}: duplicate product_id ${productId}`);continue;}seen.add(productId);
     const rawPrice = iPrice >= 0 && get(iPrice) !== "" ? Number(get(iPrice)) : 0;
     const rawReorder = iReorder >= 0 && get(iReorder) !== "" ? Number(get(iReorder)) : 10;
     const rawExpiry = get(iExpiry);
-    const expiryDate = /^\d{4}-\d{2}-\d{2}$/.test(rawExpiry) ? rawExpiry : null;
+    if(rawExpiry && !/^\d{4}-\d{2}-\d{2}$/.test(rawExpiry)){errors.push(`Row ${r+1}: invalid expiry date`);continue;}
+    const expiryDate = rawExpiry || null;
     rows.push({
       productId,
       productName: get(iName) || productId,

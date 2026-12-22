@@ -1,3 +1,4 @@
+import { notificationEventKey } from "./notification-identity";
 // ============================================================================
 // Kartogo push notifications (server only)
 //
@@ -179,6 +180,7 @@ export type PushInput = {
   orderId?: string | null;
   productId?: string | null;
   stockAlertId?: string | null;
+  eventKey?: string | null;
   title?: string;
   body?: string;
   /** Skip the per-customer preference check (test pushes from admin). */
@@ -224,6 +226,7 @@ export async function sendPushToCustomer(input: PushInput): Promise<PushOutcome>
         order_id: input.orderId ?? null,
         product_id: input.productId ?? null,
         stock_alert_id: input.stockAlertId ?? null,
+        event_key: notificationEventKey(input),
         notification_type: input.type,
         title,
         body,
@@ -235,8 +238,10 @@ export async function sendPushToCustomer(input: PushInput): Promise<PushOutcome>
     if (insertError) {
       if (insertError.code === "23505") return { sent: 0, failed: 0, skipped: "duplicate" };
       console.error("[push] could not record notification", insertError.message);
+      return {sent:0,failed:0,skipped:"notification history unavailable"};
     }
     const notificationId = row?.id as string | undefined;
+    if(!notificationId) return {sent:0,failed:0,skipped:"notification history unavailable"};
 
     // 3) devices
     const { data: tokens } = await supabaseAdmin

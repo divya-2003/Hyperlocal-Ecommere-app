@@ -122,11 +122,13 @@ const productSchema = z.object({
   variants: z.array(variantSchema).max(30).default([]), isActive: z.boolean().default(true),
 });
 
-async function lowStockCheck(d: any, partner: any, listingId: string, after: number | null, notifySeller: (phone: string | null | undefined, input: { type: any; body: string; refId?: string | null }) => Promise<void>) {
-  if (after == null) return;
-  const { data: l } = await d.from("mp_listings").select("name,low_stock_threshold").eq("id", listingId).maybeSingle();
-  if (!l || after > Number(l.low_stock_threshold ?? 3)) return;
-  await notifySeller(partner.supplier_phone, { type: "PARTNER_LOW_STOCK", refId: listingId, body: after <= 0 ? `${l.name} is out of stock.` : `${l.name} is low on stock (${after} left).` });
+async function lowStockCheck(d:any,partner:any,listingId:string,_after:number|null,_notifySeller:unknown) {
+  const {data:l}=await d.from("mp_listings").select("name,stock_qty,low_stock_threshold").eq("id",listingId).eq("partner_id",partner.id).maybeSingle();
+  if(!l || l.stock_qty==null || l.stock_qty>Number(l.low_stock_threshold??3) || !partner.supplier_phone) return;
+  const {data:move}=await d.from("mp_inventory_movements").select("id").eq("listing_id",listingId).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(1).maybeSingle();
+  if(!move) return;
+  const {safePush}=await import("./push.server");
+  await safePush({phone:partner.supplier_phone,type:"PARTNER_LOW_STOCK",productId:listingId,eventKey:`partner-stock:${listingId}:${move.id}:${l.stock_qty<=0?"out":"low"}`,path:"/supplier/studio/inventory",body:l.stock_qty<=0?`${l.name} is out of stock.`:`${l.name} is low on stock (${l.stock_qty} available).`});
 }
 
 export const listInventoryFn = createServerFn({ method: "POST" })

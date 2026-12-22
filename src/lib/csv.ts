@@ -27,3 +27,17 @@ export function downloadCsv(filename: string, csv: string) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
+
+/** Quoted CSV records, including escaped quotes and newlines within a field. */
+export function parseCsvRecords(text:string):string[][] {
+  const rows:string[][]=[];let row:string[]=[];let cell="";let quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}
+    else if(c===","&&!quoted){row.push(cell.trim());cell="";}
+    else if((c==="\n"||c==="\r")&&!quoted){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cell.trim());if(row.some(Boolean))rows.push(row);row=[];cell="";}
+    else cell+=c;
+  }
+  if(quoted) throw new Error("CSV contains an unfinished quoted field");
+  row.push(cell.trim());if(row.some(Boolean))rows.push(row);return rows;
+}

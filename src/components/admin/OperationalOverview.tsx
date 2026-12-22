@@ -1,12 +1,12 @@
 import {useQuery} from "@tanstack/react-query";
 import {useState} from "react";
 import {useAuth} from "@/lib/store";
-import {adminOperationalSummaryFn} from "@/lib/admin-operations.functions";
+import {adminOperationalSummaryFn,adminOperationalReportFn} from "@/lib/admin-operations.functions";
 import type {OperationalPeriod} from "@/lib/operational-period";
 import {Button} from "@/components/ui/button";
-export function OperationalOverview(){
+export function OperationalOverview({report=false}:{report?:boolean}){
   const {adminToken}=useAuth();const [period,setPeriod]=useState<OperationalPeriod>("today");
-  const q=useQuery({queryKey:["admin-operational-overview",adminToken,period],queryFn:()=>adminOperationalSummaryFn({data:{token:adminToken!,period}}),enabled:!!adminToken,refetchInterval:60000,refetchIntervalInBackground:false});
+  const q=useQuery({queryKey:["admin-operational-overview",adminToken,period,report],queryFn:()=>(report?adminOperationalReportFn:adminOperationalSummaryFn)({data:{token:adminToken!,period}}),enabled:!!adminToken,refetchInterval:60000,refetchIntervalInBackground:false});
   const s=q.data;
   const stats=s?[["Orders created",s.orders.total_orders],["Completed (created in period)",s.orders.completed_orders],["Pending (created in period)",s.orders.pending_orders],["Cancelled (created in period)",s.orders.cancelled_orders],["Registered customers · all time",s.customers],["Active marketplace businesses · now",s.active_marketplace_partners],["Active partner markets · now",s.active_markets],["Active catalogue products · now",s.active_catalog_products],["Active marketplace products · now",s.active_marketplace_products],["Available food items · now",s.available_food_items],["Active bookings · now",s.active_bookings],["Online delivery partners · now",s.online_riders],["Active deliveries · now",s.active_deliveries],["Low-stock catalogue products · now",s.low_stock_catalog],["Out-of-stock catalogue products · now",s.out_of_stock_catalog],["Pending applications · now",s.pending_applications]]:[];
   return <section className="space-y-3 rounded-2xl border border-border bg-card p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-xl font-bold">Operational overview</h2><div className="flex flex-wrap gap-1">{([["today","Today"],["week","This week"],["month","This month"],["all","All time"]] as const).map(([key,label])=><Button key={key} variant={period===key?"default":"outline"} size="sm" onClick={()=>setPeriod(key)}>{label}</Button>)}</div></div>

@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Switch } from "@/components/ui/switch";
 import { MultiImagePicker } from "@/components/ImagePicker";
 import { listInventoryFn, saveProductFn, deleteProductFn, setListingActiveFn, updateStockFn } from "@/lib/studio.functions";
-import { buildCsv,downloadCsv } from "@/lib/csv";
+import { buildCsv,downloadCsv,parseCsvRecords } from "@/lib/csv";
 import { stockState, type StockState } from "@/lib/studio";
 import { useStudio, useStudioQuery } from "@/components/studio/StudioContext";
 import { ActiveBadge, ConfirmButton, Empty, ErrorBox, Field, Loading, PageHeader, Pager, StockBadge, Spinner, btnDanger, btnOutline, btnPrimary, inputCls, inr } from "@/components/studio/ui";
@@ -227,21 +227,24 @@ function ProductDialog({ product, categories, onClose, onSaved }: { product: Pro
 function BulkDialog({ products, onClose, onDone }: { products: Product[]; onClose: () => void; onDone: () => void }) {
   const { token, partnerId } = useStudio();
   const [mode, setMode] = useState<"table" | "csv">("table");
-  const [vals, setVals] = useState<Record<string, string>>(Object.fromEntries(products.map((p: Product) => [p.id, p.stock_qty != null ? String(p.stock_qty) : ""])));
+  const [vals, setVals] = useState<Record<string, string>>(Object.fromEntries(products.map((p: Product) => [p.id, p.stock_qty != null ? String(Number(p.stock_qty)+Number(p.reserved_stock??0)) : ""])));
   const [csv, setCsv] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     let items: { id?: string; sku?: string; qty: number; price?: number }[] = [];
     if (mode === "table") {
-      items = products.filter((p: Product) => vals[p.id] !== "" && Number(vals[p.id]) !== p.stock_qty).map((p: Product) => ({ id: p.id, qty: Math.max(0, Math.round(Number(vals[p.id]))) }));
+      items = products.filter((p: Product) => vals[p.id] !== "" && Number(vals[p.id]) !== Number(p.stock_qty??0)+Number(p.reserved_stock??0)).map((p: Product) => ({ id: p.id, qty: Math.max(0, Math.round(Number(vals[p.id]))) }));
     } else {
-      for (const line of csv.split(/\r?\n/).map(l => l.trim()).filter(Boolean)) {
-        const [sku, qty, price] = line.split(",").map(x => x.trim());
-        if (!sku || sku.toLowerCase() === "sku") continue;
-        const n = Number(qty);
-        if (!Number.isFinite(n) || n < 0) return void toast.error(`Check the quantity for ${sku}`);
-        items.push({ sku, qty: Math.round(n), ...(price ? { price: Number(price) } : {}) });
-      }
+      try {
+        const records=parseCsvRecords(csv);
+        for(const [sku,qty,price] of records){
+          if(!sku || sku.toLowerCase()==="sku") continue;
+          const n=Number(qty);if(!qty||!Number.isInteger(n)||n<0||n>100000) return void toast.error(`Check physical stock for ${sku}`);
+          if(price && (!Number.isFinite(Number(price))||Number(price)<=0)) return void toast.error(`Check price for ${sku}`);
+          if(items.some(i=>i.sku?.toLowerCase()===sku.toLowerCase())) return void toast.error(`Duplicate SKU: ${sku}`);
+          items.push({sku,qty:n,...(price?{price:Number(price)}:{})});
+        }
+      }catch(e){return void toast.error(e instanceof Error?e.message:"Invalid CSV");}
     }
     if (!items.length) return void toast.error("Nothing to update.");
     setBusy(true);
@@ -267,7 +270,7 @@ function BulkDialog({ products, onClose, onDone }: { products: Product[]; onClos
             ))}
           </div>
         ) : (
-          <Field label="One product per line: SKU, quantity, price (optional)"><textarea rows={8} value={csv} onChange={e => setCsv(e.target.value)} placeholder={"SOFA-3S-GRY, 12\nBED-QN-WAL, 4, 32999"} className={`${inputCls} font-mono`} /></Field>
+          <Field label="One product per line: SKU, physical stock, price (optional)"><textarea rows={8} value={csv} onChange={e => setCsv(e.target.value)} placeholder={"SOFA-3S-GRY, 12\nBED-QN-WAL, 4, 32999"} className={`${inputCls} font-mono`} /></Field>
         )}
         <div className="flex justify-end gap-2"><button className={btnOutline} onClick={onClose}>Cancel</button><button disabled={busy} onClick={submit} className={btnPrimary}>{busy && <Spinner />}Update stock</button></div>
       </DialogContent>

@@ -128,7 +128,12 @@ export async function notifySeller(phone: string | null | undefined, input: { ty
 export async function notifyCustomer(phone: string | null | undefined, input: { type: import("./push.server").NotificationType; body: string; refId?: string | null; path?: string }) {
   if (!phone) return;
   const { safePush } = await import("./push.server");
-  await safePush({ phone, type: input.type, orderId: input.refId ?? null, body: input.body, path: input.path });
+  let eventKey:string|undefined;
+  if(input.refId && ["BOOKING_RESCHEDULED","BOOKING_COMPLETED"].includes(input.type)) {
+    const d=await db();const {data:b}=await d.from("mp_bookings").select("updated_at").eq("id",input.refId).maybeSingle();
+    if(b) eventKey=`booking:${input.refId}:${input.type}:${b.updated_at}`;
+  }
+  await safePush({ phone, type: input.type, orderId: input.refId ?? null, eventKey,body: input.body, path: input.path });
 }
 
 /** Turns StudioError into a friendly result and hides anything else. */

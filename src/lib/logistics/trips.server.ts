@@ -91,7 +91,7 @@ export async function dispatchReadyTrip(orderId: string, driverId?: string, requ
     const { sendPushToCustomer } = await import("../push.server");
     for (const o of orders) {
       const customer = o.id === anchor.id ? anchor : rows?.find(r => r.id === o.id);
-      if (customer) await sendPushToCustomer({ phone: customer.customer_phone, type: "DRIVER_ASSIGNED", orderId: o.id });
+      if (customer) await sendPushToCustomer({ phone: customer.customer_phone, type: "DRIVER_ASSIGNED", orderId: o.id,eventKey:`driver-assigned:${o.id}:${tripId}` });
     }
     return { ok: true as const, driverId: rider.driverId, tripId, expiresAt: new Date().toISOString(), attempt: 1 };
   }

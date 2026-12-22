@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Download, CalendarDays, Loader2, RefreshCw } from "lucide-react";
 import { getDailySummaryFn, type DailyDataset, type DailyRow } from "@/lib/reports.functions";
+import { OperationalOverview } from "@/components/admin/OperationalOverview";
 import { buildCsv, downloadCsv } from "@/lib/csv";
 
 export const Route = createFileRoute("/admin/reports-daily")({
@@ -69,6 +70,7 @@ function Page() {
 
   return (
     <div className="min-w-0 space-y-5">
+      <OperationalOverview report />
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="flex min-w-0 items-center gap-2 font-display text-xl font-bold sm:text-2xl">

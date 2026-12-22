@@ -12,6 +12,16 @@ export const adminOperationalSummaryFn=createServerFn({method:"POST"}).inputVali
   if(error) throw new Error("Operational totals are unavailable. Refresh to try again.");
   return summary as unknown as OperationalSummary;
 });
+export const adminOperationalReportFn=createServerFn({method:"POST"}).inputValidator((d:unknown)=>z.object({token,period:z.enum(["today","week","month","all"])}).parse(d)).handler(async({data})=>{
+  const {requireAdminPermission,resolveAccess}=await import("./admin-session.server");
+  await requireAdminPermission(data.token,"reports");
+  const access=await resolveAccess(data.token);
+  const {operationalPeriodBounds}=await import("./operational-period");const {start,end}=operationalPeriodBounds(data.period);
+  const {supabaseAdmin:d}=await import("@/integrations/supabase/client.server");
+  const {data:summary,error}=await d.rpc("admin_operational_summary",{...(start?{p_from:start}:{}),...(end?{p_to:end}:{}),p_include_print:access.isSuperAdmin||access.permissions.includes("print")});
+  if(error) throw new Error("Operational totals are unavailable. Refresh to try again.");
+  return summary as unknown as OperationalSummary;
+});
 export const adminOperationalOrdersFn=createServerFn({method:"POST"}).inputValidator((d:unknown)=>z.object({token,page:z.number().int().min(1).max(100000).default(1),q:z.string().max(100).optional(),type:z.string().max(20).optional(),status:z.string().max(50).optional(),partner:z.string().max(100).optional(),customer:z.string().max(100).optional(),from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),to:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).parse(d)).handler(async({data})=>{
   const {requireAdminPermission,resolveAccess}=await import("./admin-session.server");await requireAdminPermission(data.token,"orders");const access=await resolveAccess(data.token);const printAllowed=access.isSuperAdmin||access.permissions.includes("print");
   const {supabaseAdmin:d}=await import("@/integrations/supabase/client.server");const {deliveryDateBounds}=await import("./logistics/operations");const {start,end}=deliveryDateBounds(data.from,data.to);
