@@ -26,7 +26,7 @@ export function DriverDispatchPanel({ token, onAssigned }: Props) {
   const [busy, setBusy] = useState(false);
   const { offer, partner, trip, refresh } = useDriverDispatch(token, true);
   const status: DriverStatus = partner?.status ?? "OFFLINE";
-  const online = status !== "OFFLINE";
+  const online = status !== "OFFLINE" && status !== "BREAK";
   const gps = useDriverLocation({ token, enabled: shouldTrackDriver(status) });
   const secondsLeft = useCountdown(offer?.expiresAt);
 
@@ -83,7 +83,7 @@ export function DriverDispatchPanel({ token, onAssigned }: Props) {
             </>
           ) : (
             <Button size="sm" disabled={busy} onClick={() => changeStatus("AVAILABLE")}>
-              <Bike className="mr-1 h-4 w-4" /> Go online
+              <Bike className="mr-1 h-4 w-4" /> {status === "BREAK" ? "Resume duty" : "Go online"}
             </Button>
           )}
         </div>

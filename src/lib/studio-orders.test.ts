@@ -6,3 +6,5 @@ it("healthcare never falls through to salon Studio",()=>{expect(studioKindOf({pa
 it("restaurants retain the kitchen workflow",()=>expect(studioKindOf({partner_type:"RESTAURANT"})).toBe(null));
 it("product order preparation follows acceptance",()=>{expect(studioOrderNext("BOOKING_REQUESTED","ACCEPT")).toBe("PROVIDER_CONFIRMED");expect(studioOrderNext("PROVIDER_CONFIRMED","PREPARE")).toBe("SERVICE_STARTED");expect(studioOrderNext("SERVICE_STARTED","COMPLETE")).toBe("SERVICE_COMPLETED");});
 it("closed and unaccepted orders cannot be completed",()=>{expect(()=>studioOrderNext("CANCELLED","COMPLETE")).toThrow();expect(()=>studioOrderNext("BOOKING_REQUESTED","COMPLETE")).toThrow();});
+
+it("healthcare cannot opt into product Studio through a generic category",()=>expect(studioKindOf({partner_type:"CLINIC",category_slugs:["furniture"]})).toBeNull());

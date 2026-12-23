@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { formatINR } from "@/lib/data";
 import { useAuth, useCart, LISTING_CART_MAX } from "@/lib/store";
+import {listingStockLimit} from "@/lib/marketplace-stock";
 import { toggleFavoriteFn, myFavoritesFn } from "@/lib/marketplace.functions";
 import { type MpListing, type MpPartner, listingPrice, listingRoute, isOpenNow, fmtTime } from "@/lib/marketplace";
 
@@ -74,6 +75,7 @@ export function FavButton({ type, id, className = "" }: { type: "listing" | "par
 export function ListingAddButton({ l, price }: { l: MpListing; price: number }) {
   const { items, add, setQty } = useCart();
   const id = `mp:${l.id}`;
+  const limit=listingStockLimit(l.stock_qty,LISTING_CART_MAX);
   const line = items.find(i => i.productId === id);
   const stop = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); };
   const snapshot = { name: l.name, price, mrp: l.mrp ? Number(l.mrp) : undefined, image: l.images?.[0], icon: l.icon, partner: l.partner?.name };
@@ -82,10 +84,11 @@ export function ListingAddButton({ l, price }: { l: MpListing; price: number }) 
       <div onClick={stop} className="inline-flex shrink-0 items-center overflow-hidden rounded-lg bg-primary text-primary-foreground">
         <button type="button" aria-label={`Decrease quantity of ${l.name}`} onClick={e => { stop(e); setQty(id, line.qty - 1); }} className="grid h-8 w-8 place-items-center hover:bg-primary/80"><Minus className="h-3 w-3" /></button>
         <span className="min-w-6 text-center text-xs font-bold">{line.qty}</span>
-        <button type="button" aria-label={`Increase quantity of ${l.name}`} disabled={line.qty >= LISTING_CART_MAX} onClick={e => { stop(e); setQty(id, line.qty + 1); }} className="grid h-8 w-8 place-items-center hover:bg-primary/80 disabled:opacity-50"><Plus className="h-3 w-3" /></button>
+        <button type="button" aria-label={`Increase quantity of ${l.name}`} disabled={line.qty >= limit} onClick={e => { stop(e); setQty(id, line.qty + 1); }} className="grid h-8 w-8 place-items-center hover:bg-primary/80 disabled:opacity-50"><Plus className="h-3 w-3" /></button>
       </div>
     );
   }
+  if(limit===0) return <button type="button" disabled className="inline-flex shrink-0 items-center rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground">{l.stock_qty==null?"Stock not verified":"Out of stock"}</button>;
   return (
     <button type="button" onClick={e => { stop(e); add(id, 1, snapshot); toast.success("Added to cart"); }}
       className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-primary px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary hover:text-primary-foreground">

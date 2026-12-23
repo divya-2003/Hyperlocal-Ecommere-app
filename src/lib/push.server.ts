@@ -14,6 +14,7 @@ import { notificationEventKey } from "./notification-identity";
 const GATEWAY = "https://connector-gateway.lovable.dev/firebase_messaging";
 
 export const NOTIFICATION_TYPES = [
+  "DELIVERY_REQUEST",
   "ORDER_PREPARING",
   "ORDER_CONFIRMED",
   "SUPERMARKET_ACCEPTED",
@@ -45,6 +46,7 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 /** Professional Kartogo copy for every transactional push. */
 export const MESSAGES: Record<NotificationType, { title: string; body: string }> = {
+  DELIVERY_REQUEST: { title: "New delivery request", body: "A delivery is ready. Open your delivery portal to accept or pass." },
   ORDER_PREPARING: { title: "Order being prepared", body: "Your partner is preparing your product order." },
   ORDER_CONFIRMED: { title: "Order Confirmed 🛒", body: "Your Kartogo order has been confirmed." },
   SUPERMARKET_ACCEPTED: { title: "Order Being Prepared 🏪", body: "Your order is being prepared." },
@@ -74,6 +76,7 @@ export const MESSAGES: Record<NotificationType, { title: string; body: string }>
 
 /** Which preference switch gates each notification type. */
 const PREF_OF: Record<NotificationType, "order_updates" | "delivery_updates" | "important_updates" | "promotional_offers"> = {
+  DELIVERY_REQUEST: "important_updates",
   ORDER_PREPARING: "order_updates",
   ORDER_CONFIRMED: "order_updates",
   SUPERMARKET_ACCEPTED: "order_updates",

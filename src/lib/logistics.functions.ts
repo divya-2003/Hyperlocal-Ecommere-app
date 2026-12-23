@@ -63,6 +63,10 @@ export const setDriverStatusFn = createServerFn({ method: "POST" })
     const trip = await activeTrip(session.driverId);
     const { getPartner } = await import("./logistics/partners.server");
     const partner = await getPartner(session.driverId);
+    const {supabaseAdmin:db}=await import("@/integrations/supabase/client.server");
+    const {data:service,error:serviceError}=await db.from("service_orders").select("id").eq("driver_id",session.driverId).not("status","in","(COMPLETED,CANCELLED)").limit(1);
+    if(serviceError) throw new Error("Could not verify your current work. Try again.");
+    if(service?.length) throw new Error("Finish your active food delivery or ride before changing duty status");
     const { canChangeDuty } = await import("./logistics/duty");
     if (partner && !canChangeDuty(partner.status,partner.activeOrderId,!!trip)) throw new Error("Finish your active delivery before changing duty status");
     return setStatus(session.driverId, data.status, {

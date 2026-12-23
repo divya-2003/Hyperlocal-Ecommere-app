@@ -83,6 +83,8 @@ export async function dispatchReadyTrip(orderId: string, driverId?: string, requ
         p_drop: first.drop.point as never, p_distance: haversineMeters(rider.location,pickup),
       });
       if (error || !offer) continue;
+      const {safePush}=await import("../push.server");
+      await safePush({phone:rider.mobileNumber,type:"DELIVERY_REQUEST",orderId,eventKey:`delivery-offer:${offer}`,path:"/delivery"});
       return { ok: true as const, driverId: rider.driverId, expiresAt: new Date(Date.now()+20_000).toISOString(), attempt: 1 };
     }
     const stops = sequenceStops(rider.location, orders);

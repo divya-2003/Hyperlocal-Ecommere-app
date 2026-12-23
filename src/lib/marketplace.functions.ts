@@ -191,7 +191,9 @@ export const createBookingFn = createServerFn({ method: "POST" })
         end = studio.endTimeFor(data.time, st?.slot_minutes ?? 30);
       } else {
         const qty = Math.max(1, Math.min(5, Number(data.details?.quantity ?? 1)));
-        if (l.stock_qty != null && Number(l.stock_qty) < qty) return { ok: false as const, error: Number(l.stock_qty) <= 0 ? "This product is out of stock." : `Only ${l.stock_qty} left in stock.` };
+        if(l.stock_qty==null) return {ok:false as const,error:"This product’s stock has not been verified yet."};
+        if(!Number.isInteger(Number(data.details?.quantity??1)) || Number(data.details?.quantity??1)<1 || Number(data.details?.quantity??1)>5) return {ok:false as const,error:"Choose a whole quantity from 1 to 5."};
+        if (Number(l.stock_qty) < qty) return { ok: false as const, error: Number(l.stock_qty) <= 0 ? "This product is out of stock." : `Only ${l.stock_qty} left in stock.` };
         amount = Number(l.price ?? 0) * qty;
       }
     }

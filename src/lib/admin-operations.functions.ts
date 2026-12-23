@@ -36,3 +36,12 @@ export const adminOperationalOrdersFn=createServerFn({method:"POST"}).inputValid
   const {data:rows,count,error}=await q.order("created_at",{ascending:false}).order("source",{ascending:false}).order("id",{ascending:false}).range((data.page-1)*25,data.page*25-1);
   if(error) throw new Error("Order monitoring is unavailable. No results have been substituted.");return {orders:rows??[],total:count??0,printAllowed};
 });
+export const adminOperationalOrderDetailFn=createServerFn({method:"POST"}).inputValidator((d:unknown)=>z.object({token,id:z.string().min(1).max(100),source:z.enum(["grocery","service","marketplace","print"])}).parse(d)).handler(async({data})=>{
+  const {requireAdminPermission}=await import("./admin-session.server");await requireAdminPermission(data.token,"orders");if(data.source==="print") await requireAdminPermission(data.token,"print");
+  const {supabaseAdmin:d}=await import("@/integrations/supabase/client.server");
+  const {data:o,error}=await d.from("admin_operational_order_index").select("id,title,customer_name,partner_name,status,created_at,updated_at").eq("id",data.id).eq("source",data.source).single();if(error||!o) throw new Error("Order not found");
+  let history:{status:string;note:string|null;created_at:string}[]=[];
+  if(data.source==="marketplace") {const {data:rows,error:e}=await d.from("mp_booking_status_history").select("status,note,created_at").eq("booking_id",data.id).order("created_at").order("id").limit(100);if(e) throw new Error("Order history is unavailable");history=rows??[];}
+  if(!history.length) history=[{status:"Created",note:"Recorded creation time",created_at:o.created_at!},{status:o.status!,note:"Most recent recorded status; a full historical timeline is not stored for this source.",created_at:o.updated_at!}];
+  return {order:o,history};
+});

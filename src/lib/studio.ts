@@ -30,9 +30,9 @@ export const CUSTOMER_LOCATION_TYPES = ["Home Measurement", "Home Service"];
 /** Reuse product Studio for retail; healthcare and restaurants need their own supported workflows. */
 export function studioKindOf(p: { partner_type?: string | null; category_slugs?: string[] | null }): StudioKind | null {
   const t = String(p.partner_type ?? "").toUpperCase();
-  if (t === "FURNITURE_SELLER" || (p.category_slugs ?? []).includes("furniture")) return "furniture";
   const categories=p.category_slugs??[];
   if (/HEALTH|HOSPITAL|CLINIC|DOCTOR|DIAGNOSTIC|PHARMACY|RESTAURANT|KITCHEN/.test(t) || categories.some(c=>/hospital|clinic|doctor|diagnostic|healthcare|pharmacy|restaurant/.test(c))) return null;
+  if (t === "FURNITURE_SELLER" || (p.category_slugs ?? []).includes("furniture")) return "furniture";
   if (["RETAILER","GROCERY_RETAILER","ELECTRONICS_SELLER"].includes(t) || categories.includes("electronics")) return "retail";
   return ["SERVICE_PROVIDER","HOME_SERVICE_PROVIDER","PROFESSIONAL","EVENT_PROVIDER"].includes(t) ? "service" : null;
 }

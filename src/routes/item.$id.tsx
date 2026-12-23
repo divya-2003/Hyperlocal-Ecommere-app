@@ -142,7 +142,7 @@ function ItemPage() {
               {l.mrp && <span className="text-muted-foreground line-through">{formatINR(Number(l.mrp))}</span>}
               <Rating value={l.rating} count={l.review_count} />
             </div>
-            {(() => { const st = stockState(l.stock_qty ?? null, l.low_stock_threshold ?? 3); return st === "out" ? <div className="mt-1 text-sm font-semibold text-destructive">Out of stock</div> : st === "low" ? <div className="mt-1 text-sm font-semibold text-saffron-foreground">Only {l.stock_qty} left</div> : <div className="mt-1 text-sm font-semibold text-leaf">In stock</div>; })()}
+            {(() => { const st = stockState(l.stock_qty ?? null, l.low_stock_threshold ?? 3); return st === "untracked" ? <div className="mt-1 text-sm font-semibold text-muted-foreground">Stock not yet verified</div> : st === "out" ? <div className="mt-1 text-sm font-semibold text-destructive">Out of stock</div> : st === "low" ? <div className="mt-1 text-sm font-semibold text-saffron-foreground">Only {l.stock_qty} left</div> : <div className="mt-1 text-sm font-semibold text-leaf">In stock</div>; })()}
           </div>
           {a.variants && a.variants.length > 0 && (
             <div><div className="mb-1 text-sm font-bold">Colour / variant</div>
@@ -248,7 +248,7 @@ function ItemPage() {
                   <Store className="h-4 w-4" /> Visit store
                 </button>
               )}
-              {l.stock_qty != null && l.stock_qty <= 0 ? (
+              {l.stock_qty==null ? <button disabled className="h-12 flex-1 rounded-xl bg-muted font-bold text-muted-foreground">Stock not verified</button> : l.stock_qty <= 0 ? (
                 <button disabled={restock.busy} onClick={() => void restock.notify()} className="h-12 flex-1 rounded-xl bg-primary font-bold text-primary-foreground disabled:opacity-50">
                   {restock.busy ? "Please wait…" : "Notify Me"}
                 </button>

@@ -212,8 +212,7 @@ export async function sweepExpiredOffers(): Promise<number> {
   let redispatched = 0;
   for (const row of stale ?? []) {
     await expireOffer(row.order_id as string, row.driver_id as string);
-    const { activeTrip } = await import("./trips.server");
-    if (!await activeTrip(row.driver_id as string)) await setStatus(row.driver_id as string, "AVAILABLE", { orderId: null });
+    // Offers never change duty: a timeout must not turn an offline/on-break rider back on.
     const next = await offerOrder(row.order_id as string);
     if (next.ok) redispatched += 1;
   }
@@ -239,7 +238,8 @@ export async function releaseDriver(orderId: string, reason: string, redispatch 
     .in("status", ["OFFERED", "ACCEPTED"]);
 
   for (const r of rows ?? []) {
-    await setStatus(r.driver_id as string, "AVAILABLE", { orderId: null });
+    const p=await getPartner(r.driver_id as string);
+    if(p && !["OFFLINE","BREAK"].includes(p.status)) await setStatus(r.driver_id as string, "AVAILABLE", { orderId: null });
     await logEvent(orderId, "driver_released", { reason }, r.driver_id as string);
   }
 

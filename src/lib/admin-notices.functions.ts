@@ -13,3 +13,7 @@ export const markAdminOperationalNoticeFn=createServerFn({method:"POST"}).inputV
   await (await import("./admin-session.server")).requireAdminPermission(data.token,"alerts");const {supabaseAdmin:d}=await import("@/integrations/supabase/client.server");
   const {data:row,error}=await d.from("inventory_notifications").update({read:true}).eq("id",data.id).eq("audience","admin").select("id").maybeSingle();if(error||!row) throw new Error("Could not mark this notice read");return {ok:true};
 });
+export const adminOperationalAlertCountsFn=createServerFn({method:"POST"}).inputValidator((d:unknown)=>base.parse(d)).handler(async({data})=>{
+  await (await import("./admin-session.server")).requireAdminPermission(data.token,"alerts");const {supabaseAdmin:d}=await import("@/integrations/supabase/client.server");
+  const {data:counts,error}=await d.rpc("admin_operational_alert_counts");if(error) throw new Error("Current operational alerts are unavailable");return counts as unknown as {low_stock:number;out_of_stock:number;unassigned:number;delayed:number;pending_bookings:number;pending_applications:number;customer_restock:number;failures_24h:number};
+});

@@ -3993,6 +3993,10 @@ export type Database = {
         }
         Returns: number
       }
+      admin_operational_alert_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_operational_summary: {
         Args: { p_from?: string; p_include_print?: boolean; p_to?: string }
         Returns: Json
