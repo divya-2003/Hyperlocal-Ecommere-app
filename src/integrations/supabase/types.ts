@@ -4065,6 +4065,10 @@ export type Database = {
         }
         Returns: string
       }
+      reconcile_order_stock: {
+        Args: { p_items: Json; p_order: string }
+        Returns: undefined
+      }
       release_inventory: {
         Args: { p_actor?: string; p_order_id: string }
         Returns: undefined

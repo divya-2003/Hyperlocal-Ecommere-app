@@ -51,6 +51,10 @@ export const suggestSubstitutionFn = createServerFn({ method: "POST" })
       throw new Error("This item isn't one of your products in this order");
     }
 
+    if(!data.replacementProductId) throw new Error("Choose a replacement from the live catalogue");
+    const {resolveOrderCatalog}=await import("./server-catalog.server");
+    const replacement=(await resolveOrderCatalog([data.replacementProductId]))[data.replacementProductId];
+    if(!replacement || !supplier.categories.includes(PRODUCT_CATEGORY[data.replacementProductId]??"")) throw new Error("Choose an available replacement from your catalogue categories");
     const { data: existing } = await supabaseAdmin
       .from("order_substitutions")
       .select("id")
@@ -69,8 +73,8 @@ export const suggestSubstitutionFn = createServerFn({ method: "POST" })
         quantity: Math.max(1, Math.min(50, Math.floor(Number(item.qty) || data.quantity))),
         original_price: Number(item.price) || 0,
         replacement_product_id: data.replacementProductId ?? null,
-        replacement_name: data.replacementName,
-        replacement_price: data.replacementPrice,
+        replacement_name: replacement.name,
+        replacement_price: replacement.price,
         note: data.note ?? null,
         suggested_by: session.supplierId,
       })

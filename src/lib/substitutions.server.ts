@@ -60,7 +60,7 @@ export async function applySubstitutionDecision(sub: SubstitutionRow, approve: b
 
   const { data: order } = await supabaseAdmin
     .from("app_orders")
-    .select("id, items, subtotal, total, customer_phone, status")
+    .select("id, items, subtotal, total, customer_phone, status,updated_at")
     .eq("id", sub.order_id)
     .maybeSingle();
   if (!order) throw new Error("Order not found");
@@ -99,10 +99,11 @@ export async function applySubstitutionDecision(sub: SubstitutionRow, approve: b
   const subtotal = Math.max(0, Number(order.subtotal ?? 0) + delta);
   const total = Math.max(0, Number(order.total ?? 0) + delta);
 
-  await supabaseAdmin
+  const {data:saved,error:saveError}=await supabaseAdmin
     .from("app_orders")
     .update({ items: nextItems as unknown as never, subtotal, total })
-    .eq("id", sub.order_id);
+    .eq("id", sub.order_id).eq("updated_at",order.updated_at).select("id").maybeSingle();
+  if(saveError || !saved) throw new Error(saveError?.message?.includes("stock") ? "Replacement stock is unavailable. Your original order is unchanged." : "The order changed or delivery has started. Refresh before trying again.");
 
   // A cheaper basket means the customer already paid too much — return the
   // difference as Kartogo Cash rather than silently keeping it.

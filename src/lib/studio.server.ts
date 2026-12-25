@@ -123,6 +123,10 @@ export const endTimeFor = (start: string, minutes: number) => toTime(toMin(start
 export async function notifySeller(phone: string | null | undefined, input: { type: import("./push.server").NotificationType; body: string; refId?: string | null; path?: string }) {
   if (!phone) return;
   const { safePush } = await import("./push.server");
+  if(input.type==="PARTNER_LOW_STOCK" && input.refId) {
+    const d=await db();const {data:m}=await d.from("mp_inventory_movements").select("id").eq("listing_id",input.refId).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(1).maybeSingle();
+    if(m) await safePush({phone,type:input.type,productId:input.refId,eventKey:`partner-stock:${input.refId}:${m.id}`,body:input.body,path:"/supplier/studio/inventory"});return;
+  }
   await safePush({ phone, type: input.type, orderId: input.refId ?? null, body: input.body, path: input.path });
 }
 export async function notifyCustomer(phone: string | null | undefined, input: { type: import("./push.server").NotificationType; body: string; refId?: string | null; path?: string }) {

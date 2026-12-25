@@ -79,7 +79,7 @@ export const setDriverStatusFn = createServerFn({ method: "POST" })
 export const pingDriverLocationFn = createServerFn({ method: "POST" })
   .inputValidator((data: {
     token: string; lat: number; lng: number;
-    accuracy?: number; speed?: number; heading?: number;
+    accuracy?: number; speed?: number; heading?: number; observedAt?:number;
   }) => ({
     token: str(data?.token),
     lat: Number(data?.lat),
@@ -87,6 +87,7 @@ export const pingDriverLocationFn = createServerFn({ method: "POST" })
     accuracy: Number.isFinite(data?.accuracy) ? Number(data?.accuracy) : null,
     speed: Number.isFinite(data?.speed) ? Number(data?.speed) : null,
     heading: Number.isFinite(data?.heading) ? Number(data?.heading) : null,
+    observedAt:Number.isFinite(data?.observedAt)?Number(data?.observedAt):null,
   }))
   .handler(async ({ data }) => {
     const session = await requireDriver(data.token);
@@ -94,7 +95,7 @@ export const pingDriverLocationFn = createServerFn({ method: "POST" })
     return recordLocation(
       session.driverId,
       { lat: data.lat, lng: data.lng },
-      { accuracy: data.accuracy, speed: data.speed, heading: data.heading },
+      { accuracy: data.accuracy, speed: data.speed, heading: data.heading,observedAt:data.observedAt },
     );
   });
 

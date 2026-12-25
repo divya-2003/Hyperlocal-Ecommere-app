@@ -204,6 +204,20 @@
       "when": 1798017157562,
       "tag": "0028_operational_alert_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798190427884,
+      "tag": "0029_inventory_ledger_conversion_and_order_edits",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798190516577,
+      "tag": "0030_reservation_keys_and_assignment_rechecks",
+      "breakpoints": true
     }
   ]
 }

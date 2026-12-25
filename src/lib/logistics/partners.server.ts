@@ -1,3 +1,4 @@
+import {isFreshGpsObservation} from "./location-freshness";
 // Phase 1 + 2 — the delivery-partner repository (server only).
 //
 // `delivery_partners` is the live operational record for a rider: status,
@@ -56,7 +57,7 @@ export function toPartner(r: Row): DeliveryPartner {
 /** True when the rider's last GPS ping is recent enough to trust. */
 export function hasFreshLocation(p: DeliveryPartner): boolean {
   if (!p.lastLocationAt) return false;
-  return Date.now() - new Date(p.lastLocationAt).getTime() < DRIVER_STALE_MS;
+  return isFreshGpsObservation(new Date(p.lastLocationAt).getTime());
 }
 
 /**
@@ -136,7 +137,7 @@ export async function setStatus(
 
 export type LocationPingResult = {
   accepted: boolean;
-  reason?: "no_movement" | "invalid" | "unknown_driver" | "not_tracking";
+  reason?: "no_movement" | "invalid" | "unknown_driver" | "not_tracking" | "stale";
   movedMeters?: number;
   /** Set when this ping crossed a 50 m arrival geofence. */
   geofence?: "ARRIVED_AT_STORE" | "ARRIVED_AT_CUSTOMER";
@@ -150,7 +151,7 @@ export type LocationPingResult = {
 export async function recordLocation(
   driverId: string,
   point: GeoPoint,
-  meta: { accuracy?: number | null; speed?: number | null; heading?: number | null; orderId?: string | null } = {},
+  meta: { accuracy?: number | null; speed?: number | null; heading?: number | null; orderId?: string | null;observedAt?:number|null } = {},
 ): Promise<LocationPingResult> {
   if (!isValidPoint(point)) return { accepted: false, reason: "invalid" };
   const supabaseAdmin = await db();
@@ -159,8 +160,12 @@ export async function recordLocation(
   const { shouldTrackDriver } = await import("./duty");
   if (!partner.online || !shouldTrackDriver(partner.status)) return { accepted: false, reason: "not_tracking" };
 
+  const observedAt=meta.observedAt??Date.now();
+  if(!isFreshGpsObservation(observedAt)) return {accepted:false,reason:"stale"};
+  const seen=Math.min(Date.now(),observedAt);
+  if(partner.lastLocationAt && seen<=Date.parse(partner.lastLocationAt)) return {accepted:false,reason:"stale"};
   const moved = partner.location ? haversineMeters(partner.location, point) : Infinity;
-  const now = new Date().toISOString();
+  const now = new Date(seen).toISOString();
 
   if (moved < GPS_MIN_MOVE_METERS) {
     await supabaseAdmin

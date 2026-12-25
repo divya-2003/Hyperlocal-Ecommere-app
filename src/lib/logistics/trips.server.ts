@@ -73,7 +73,7 @@ export async function dispatchReadyTrip(orderId: string, driverId?: string, requ
     if (compatibleTrip(proposed, await pickupDelay(proposed))) orders.push(proposed[proposed.length - 1] as TripOrder);
   }
   const pickup = first.pickups[0]?.point;
-  const riders = (await listDispatchable()).filter(p => driverId ? p.driverId === driverId : hasFreshLocation(p) && !!p.location && !(pending ?? []).some(a => a.driver_id===p.driverId)).sort((a, b) => (a.location && pickup ? haversineMeters(a.location, pickup) : Infinity) - (b.location && pickup ? haversineMeters(b.location, pickup) : Infinity));
+  const riders = (await listDispatchable()).filter(p => driverId ? p.driverId === driverId && hasFreshLocation(p) && !!p.location : hasFreshLocation(p) && !!p.location && !(pending ?? []).some(a => a.driver_id===p.driverId)).sort((a, b) => (a.location && pickup ? haversineMeters(a.location, pickup) : Infinity) - (b.location && pickup ? haversineMeters(b.location, pickup) : Infinity));
   const { data: previous } = await d.from("delivery_assignments").select("driver_id").eq("order_id", orderId).in("status", ["REJECTED","EXPIRED"]);
   for (const rider of riders) {
     if (!driverId) {

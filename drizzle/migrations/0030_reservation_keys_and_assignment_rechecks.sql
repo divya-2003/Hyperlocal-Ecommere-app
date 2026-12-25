@@ -1,0 +1,18 @@
+CREATE UNIQUE INDEX IF NOT EXISTS catalog_stock_reservation_identity ON public.catalog_stock_reservations(order_id,product_id);
+CREATE UNIQUE INDEX IF NOT EXISTS inventory_reservation_identity ON public.inventory_reservations(order_id,market_id,product_id);
+CREATE OR REPLACE FUNCTION public.claim_offered_delivery_trip(p_driver text,p_orders text[],p_stops jsonb) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ BEGIN
+PERFORM pg_advisory_xact_lock(hashtext('kartogo_dispatch'));
+PERFORM 1 FROM public.delivery_partners WHERE driver_id=p_driver AND online AND status IN ('ONLINE','AVAILABLE') AND active_order_id IS NULL AND last_location_at>=now()-interval '90 seconds' AND last_location_at<=now()+interval '5 seconds' AND current_latitude IS NOT NULL AND current_longitude IS NOT NULL FOR UPDATE;
+IF NOT FOUND OR EXISTS(SELECT 1 FROM public.delivery_trips WHERE driver_id=p_driver AND status='active') OR EXISTS(SELECT 1 FROM public.app_orders WHERE delivery_boy_id=p_driver AND status NOT IN ('delivered','cancelled')) OR EXISTS(SELECT 1 FROM public.service_orders WHERE driver_id=p_driver AND status NOT IN ('COMPLETED','CANCELLED')) THEN RAISE EXCEPTION 'Rider is no longer available';END IF;
+IF NOT EXISTS(SELECT 1 FROM public.delivery_assignments WHERE order_id=p_orders[1] AND driver_id=p_driver AND status='OFFERED' AND expires_at>now()) THEN RAISE EXCEPTION 'Offer expired or unavailable';END IF;
+IF EXISTS(SELECT 1 FROM public.delivery_assignments WHERE order_id=ANY(p_orders) AND status='OFFERED' AND driver_id<>p_driver) THEN RAISE EXCEPTION 'Order offered to another rider';END IF;
+RETURN public.claim_delivery_trip(p_driver,p_orders,p_stops);END $$;
+CREATE OR REPLACE FUNCTION public.guard_driver_assignment() RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$ DECLARE rider text; oid text; BEGIN
+IF TG_TABLE_NAME='app_orders' THEN rider:=NEW.delivery_boy_id;oid:=NEW.id;IF rider IS NULL OR NEW.status IN ('delivered','cancelled') THEN RETURN NEW;END IF;IF TG_OP='UPDATE' AND NEW.delivery_boy_id IS NOT DISTINCT FROM OLD.delivery_boy_id THEN RETURN NEW;END IF;
+ELSE rider:=NEW.driver_id;oid:=NEW.id::text;IF rider IS NULL OR NEW.status IN ('COMPLETED','CANCELLED') THEN RETURN NEW;END IF;IF TG_OP='UPDATE' AND NEW.driver_id IS NOT DISTINCT FROM OLD.driver_id THEN RETURN NEW;END IF;END IF;
+PERFORM pg_advisory_xact_lock(hashtext('kartogo_dispatch'));
+IF EXISTS(SELECT 1 FROM public.service_orders s WHERE s.driver_id=rider AND s.status NOT IN ('COMPLETED','CANCELLED') AND (TG_TABLE_NAME='app_orders' OR s.id::text<>oid)) THEN RAISE EXCEPTION 'Rider already has active food or ride work';END IF;
+IF EXISTS(SELECT 1 FROM public.app_orders o WHERE o.delivery_boy_id=rider AND o.status NOT IN ('delivered','cancelled') AND (TG_TABLE_NAME='service_orders' OR o.id<>oid) AND (TG_TABLE_NAME='service_orders' OR NOT EXISTS(SELECT 1 FROM public.delivery_trips t WHERE t.driver_id=rider AND t.status='active' AND oid=ANY(t.order_ids) AND o.id=ANY(t.order_ids)))) THEN RAISE EXCEPTION 'Rider already has an active delivery';END IF;
+RETURN NEW;END $$;
+CREATE TRIGGER guard_grocery_driver_assignment BEFORE INSERT OR UPDATE OF delivery_boy_id ON public.app_orders FOR EACH ROW EXECUTE FUNCTION public.guard_driver_assignment();
+CREATE TRIGGER guard_service_driver_assignment BEFORE INSERT OR UPDATE OF driver_id ON public.service_orders FOR EACH ROW EXECUTE FUNCTION public.guard_driver_assignment();

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GPS_INTERVAL_MS, GPS_MIN_MOVE_METERS, DRIVER_STALE_MS, type DriverStatus, type GeoPoint } from "@/lib/logistics/types";
+import {isFreshGpsObservation} from "@/lib/logistics/location-freshness";
 import { haversineMeters } from "@/lib/logistics/geo";
 import { pingDriverLocationFn } from "@/lib/logistics.functions";
 
@@ -95,13 +96,14 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
         }));
       },
       (err) => {
+        latest.current=null;queue.current=[];writeQueue([]);
         setState((s) => ({
           ...s,
           permission: err.code === err.PERMISSION_DENIED ? "denied" : s.permission,
-          // Phase 9: we keep the last known point and keep going.
+          point:null,queued:0,
           error: err.code === err.PERMISSION_DENIED
             ? "Location permission is off — customers can't see you live."
-            : "GPS signal is weak. Using your last known location.",
+            : "GPS signal is weak. Live tracking is paused.",
         }));
       },
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 15_000 },
@@ -112,7 +114,7 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
       sending.current = true;
       try {
       const pos = latest.current;
-      if (pos) {
+      if (pos && isFreshGpsObservation(pos.timestamp)) {
         const point = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         const moved = !lastSent.current || haversineMeters(lastSent.current, point) >= GPS_MIN_MOVE_METERS;
         if (moved || queue.current.length === 0) {
@@ -122,7 +124,7 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
             accuracy: pos.coords.accuracy ?? undefined,
             speed: pos.coords.speed ?? undefined,
             heading: pos.coords.heading ?? undefined,
-            at: Date.now(),
+            at: pos.timestamp,
           });
           if (queue.current.length > MAX_QUEUE) queue.current = queue.current.slice(-MAX_QUEUE);
         }
@@ -136,6 +138,7 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
           const res = await pingDriverLocationFn({
             data: {
               token,
+              observedAt:ping.at,
               lat: ping.lat,
               lng: ping.lng,
               accuracy: ping.accuracy,
