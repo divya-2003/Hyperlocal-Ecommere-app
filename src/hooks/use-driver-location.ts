@@ -150,7 +150,7 @@ export function useDriverLocation({ token, enabled }: Options): DriverLocationSt
           queue.current.shift();
           if (res?.accepted || res?.reason === "no_movement") {
             lastSent.current = { lat: ping.lat, lng: ping.lng };
-            setState((s) => ({ ...s, lastSentAt: Date.now(), error: null }));
+            setState((s) => ({ ...s, lastSentAt: ping.at, error: null }));
           }
         } catch {
           setState((s) => ({

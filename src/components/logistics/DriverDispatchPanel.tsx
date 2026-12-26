@@ -7,7 +7,7 @@ import { shouldTrackDriver } from "@/lib/logistics/duty";
 import { useDriverLocation } from "@/hooks/use-driver-location";
 import { useCountdown, useDriverDispatch } from "@/hooks/use-dispatch";
 import { setDriverStatusFn, respondToOfferFn } from "@/lib/logistics.functions";
-import { ACCEPT_WINDOW_SECONDS, DRIVER_STATUS_LABEL, type DriverStatus } from "@/lib/logistics/types";
+import { ACCEPT_WINDOW_SECONDS, DRIVER_STALE_MS,DRIVER_STATUS_LABEL, type DriverStatus } from "@/lib/logistics/types";
 import { finishTripStopFn } from "@/lib/logistics/trips.functions";
 import { directionsUrl } from "@/lib/logistics/geo";
 import { formatDistance } from "@/lib/logistics/geo";
@@ -68,7 +68,7 @@ export function DriverDispatchPanel({ token, onAssigned }: Props) {
         </span>
         <Badge variant="secondary" className="gap-1">
           <MapPin className="h-3 w-3" />
-          {gps.point ? "GPS live" : gps.permission === "denied" ? "GPS off" : "Locating…"}
+          {gps.point && gps.lastSentAt && Date.now()-gps.lastSentAt<DRIVER_STALE_MS ? "GPS live" : gps.permission === "denied" ? "GPS off" : "Locating…"}
           {gps.queued > 0 ? ` · ${gps.queued} queued` : ""}
         </Badge>
         <div className="ml-auto flex items-center gap-2">

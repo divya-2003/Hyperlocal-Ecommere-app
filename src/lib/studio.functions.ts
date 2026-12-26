@@ -128,7 +128,8 @@ async function lowStockCheck(d:any,partner:any,listingId:string,_after:number|nu
   const {data:move}=await d.from("mp_inventory_movements").select("id").eq("listing_id",listingId).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(1).maybeSingle();
   if(!move) return;
   const {safePush}=await import("./push.server");
-  await safePush({phone:partner.supplier_phone,type:"PARTNER_LOW_STOCK",productId:listingId,eventKey:`partner-stock:${listingId}:${move.id}:${l.stock_qty<=0?"out":"low"}`,path:"/supplier/studio/inventory",body:l.stock_qty<=0?`${l.name} is out of stock.`:`${l.name} is low on stock (${l.stock_qty} available).`});
+  const {stockMovementEventKey}=await import("./notification-identity");
+  await safePush({phone:partner.supplier_phone,type:"PARTNER_LOW_STOCK",productId:listingId,eventKey:stockMovementEventKey(listingId,move.id,l.stock_qty),path:"/supplier/studio/inventory",body:l.stock_qty<=0?`${l.name} is out of stock.`:`${l.name} is low on stock (${l.stock_qty} available).`});
 }
 
 export const listInventoryFn = createServerFn({ method: "POST" })
