@@ -212,10 +212,16 @@
 - [x] Verify the full Add new address form, validation, real area check, saving and default address after reload as a guest; 20 focused tests passed.
 
 ## High-priority core system implementation
-- [x] Phase 0: Inspect existing database tables, functions, catalogue, inventory, delivery, Partner Studio, admin dashboard, and notifications.
-- [ ] Phase 1: Catalogue and Inventory Management (unified DB catalogue, atomic stock reservation for all items, partner inventory fields, batch/expiry alerts, CSV import/export, remove static price fallback).
-- [ ] Phase 2: Delivery Partner and Dispatch Management (status lifecycle enforcement, auto-dispatch safeguards, 10s GPS tracking & stop on offline/complete, live map on tracking page, admin delivery ops filters).
-- [ ] Phase 3: Partner Studio Improvement (adaptive modules for retail, restaurant, furniture/electronics, beauty/services, and healthcare; real performance dashboard).
-- [ ] Phase 4: Founder / Admin Dashboard (executive KPIs by Today/Week/Month/All-time, unified multi-type order monitor, unified operational alerts centre, partner/inventory/customer/report accuracy).
-- [ ] Phase 5: Notifications and Realtime updates (deduplicated operational event notifications across all four modules).
-- [ ] Phase 6: Full integration & regression testing and final implementation report.
+- [x] Phase 0: Inspect existing modules/data and prepare the reuse-first implementation plan.
+- [x] Phase 1 supported work: database catalogue/prices, physical-minus-reserved projection, atomic reserve/commit/release, order-edit reconciliation, conversion guards, stock metadata and CSV tools. Verified with rollback-only contracts and public product/cart checks.
+- [x] Phase 2 supported work: eligible offers/acceptance, cross-order occupancy, break/resume, observed-time GPS freshness, real tracking/rider maps, delivery filters and recorded-promise delay counts. Verified SQL offer/acceptance contracts and focused tests; real-device trip remains below.
+- [x] Phase 3 supported work: reuse retail/furniture inventory and separate product orders, existing service appointments and existing kitchen/menu portal; exact operational performance counts.
+- [x] Phase 4 supported work: IST Today/Week/Month/All-time operational overview, multi-source order monitoring/details, alerts inbox/current counts, customer profiles/history/consent, operational summaries in existing reports.
+- [x] Phase 5 supported work: stable operational notification/event identities, stock-cycle deduplication, atomic admin notice triggers and rider-scoped existing realtime subscription with authenticated polling fallback. No new public realtime access or policy changes.
+- [x] Independent review and fixes: ledger conversion, substitution stock, stale GPS replay, acceptance eligibility and purchase-driven stock notification identity.
+- [x] Verification: rollback-only catalogue/substitution/cancellation/dispatch/notification contracts; public prices/warehouse availability/guest cart, Categories at 320/392/1280px, Food and Rides. No live order/payment submitted.
+- [ ] Full signed-in integration acceptance and real phone push — requires existing customer/seller/rider/admin app sessions and a notification-enabled device; no permissions or login architecture will be changed for testing.
+- [ ] Owner-scoped legacy supplier warehouse imports — blocked by the deliberately unchanged category-based permission model; retain for the permissions upgrade.
+- [ ] Dedicated healthcare workflows and real provider records; full restaurant-in-Studio integration; multi-batch inventory — not supplied by the present business model/workflows, and no generic medical substitute is introduced.
+- [ ] Historical migration 0017 replay on a different catalogue — its already-applied rollback check names p7; applied migration history was not rewritten. Current shared Cloud applied successfully.
+- [ ] Existing signed-out direct admin URL renders its shell — retained for the postponed sign-in phase; signed-in operational UI and permissions are not claimed verified.
