@@ -87,7 +87,7 @@ function LoginPage() {
           localStorage.setItem("qk_kitchen", JSON.stringify({ id: kitchen.kitchenId, name: kitchen.name }));
         } catch { /* noop */ }
         toast.success(`Welcome, ${kitchen.name} kitchen!`);
-        nav({ to: "/kitchen", replace: true });
+        await nav({ to: "/kitchen", replace: true });
         return;
       }
       // Clear tokens belonging to OTHER roles so a device that previously
@@ -106,7 +106,7 @@ function LoginPage() {
         toast.success(`Welcome, ${delivery.driver.name}!`);
         // replace: login screens must never sit in history — Back from the
         // portal/home should leave the app, not bounce back to the login page.
-        nav({ to: "/delivery", replace: true });
+        await nav({ to: "/delivery", replace: true });
         return;
       }
       // Registered partner whose portal access is paused by the admin.
@@ -115,7 +115,7 @@ function LoginPage() {
         // Park a short-lived pending token so the waiting screen can promote
         // itself to a full delivery session the second the admin approves.
         try { localStorage.setItem("qk_delivery_pending_token", deliveryPending.pendingToken); } catch { /* noop */ }
-        nav({ to: "/delivery-request", search: { phone: deliveryPending.phone }, replace: true });
+        await nav({ to: "/delivery-request", search: { phone: deliveryPending.phone }, replace: true });
         return;
       }
       // Suppliers are routed straight to their scoped inventory + orders portal.
@@ -126,8 +126,8 @@ function LoginPage() {
           localStorage.setItem("qk_supplier", JSON.stringify(supplier.supplier));
         } catch { /* noop */ }
         toast.success(`Welcome, ${supplier.supplier.name}!`);
-        if (supplier.studioOnly) nav({ to: "/supplier/studio", replace: true });
-        else nav({ to: "/supplier/sales", replace: true });
+        if (supplier.studioOnly) await nav({ to: "/supplier/studio", replace: true });
+        else await nav({ to: "/supplier/sales", replace: true });
         return;
       }
       // Printer service portal — same shape as the supplier portal.
@@ -138,7 +138,7 @@ function LoginPage() {
           localStorage.setItem("qk_printer", JSON.stringify(printer.service));
         } catch { /* noop */ }
         toast.success(`Welcome, ${printer.service.name}!`);
-        nav({ to: "/printer", replace: true });
+        await nav({ to: "/printer", replace: true });
         return;
       }
       if (isAdminPhone) {
@@ -161,7 +161,7 @@ function LoginPage() {
       ]);
       toast.success("Welcome to Kartogo!");
       // replace: Back from the home page closes the app instead of reopening login.
-      nav({ to: redirect ?? "/", replace: true });
+      await nav({ to: redirect ?? "/", replace: true });
     } catch (err) {
       toast.error((err as Error).message);
     } finally { setLoading(false); }
@@ -174,7 +174,7 @@ function LoginPage() {
     try {
       await adminLogin(passcode, e164 ?? phone);
       toast.success("Welcome back, admin!");
-      nav({ to: "/admin", replace: true });
+      await nav({ to: "/admin", replace: true });
     } catch (err) {
       toast.error((err as Error).message);
     } finally { setLoading(false); }
