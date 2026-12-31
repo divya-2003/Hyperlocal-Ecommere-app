@@ -1353,6 +1353,110 @@ export type Database = {
           },
         ]
       }
+      inventory_batch_allocations: {
+        Row: {
+          batch_id: string
+          id: string
+          movement_id: string
+          quantity: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id: string
+          id?: string
+          movement_id: string
+          quantity: number
+          status?: string
+        }
+        Update: {
+          batch_id?: string
+          id?: string
+          movement_id?: string
+          quantity?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_batch_allocations_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_batch_allocations_movement_id_fkey"
+            columns: ["movement_id"]
+            isOneToOne: false
+            referencedRelation: "mp_inventory_movements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_batches: {
+        Row: {
+          batch_number: string
+          created_at: string
+          expiry_date: string | null
+          id: string
+          invoice_reference: string | null
+          listing_id: string
+          partner_id: string
+          purchase_date: string
+          quantity_received: number
+          remaining_qty: number
+          reserved_qty: number
+          selling_price: number
+          supplier_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          batch_number: string
+          created_at?: string
+          expiry_date?: string | null
+          id?: string
+          invoice_reference?: string | null
+          listing_id: string
+          partner_id: string
+          purchase_date: string
+          quantity_received: number
+          remaining_qty: number
+          reserved_qty?: number
+          selling_price: number
+          supplier_name?: string | null
+        }
+        Update: {
+          batch_number?: string
+          created_at?: string
+          expiry_date?: string | null
+          id?: string
+          invoice_reference?: string | null
+          listing_id?: string
+          partner_id?: string
+          purchase_date?: string
+          quantity_received?: number
+          remaining_qty?: number
+          reserved_qty?: number
+          selling_price?: number
+          supplier_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_batches_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "mp_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_batches_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "mp_partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_items: {
         Row: {
           available_stock: number | null
@@ -2205,6 +2309,7 @@ export type Database = {
       mp_listings: {
         Row: {
           attributes: NonNullable<Json>
+          batch_tracked: boolean
           category_slug: string
           created_at: string
           description: string | null
@@ -2239,6 +2344,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           attributes?: NonNullable<Json>
+          batch_tracked?: boolean
           category_slug: string
           created_at?: string
           description?: string | null
@@ -2272,6 +2378,7 @@ export type Database = {
         }
         Update: {
           attributes?: NonNullable<Json>
+          batch_tracked?: boolean
           category_slug?: string
           created_at?: string
           description?: string | null
@@ -2362,6 +2469,7 @@ export type Database = {
           created_at: string
           description: string | null
           distance_km: number | null
+          grocery_enabled: boolean
           icon: string
           id: string
           is_active: boolean
@@ -2395,6 +2503,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           distance_km?: number | null
+          grocery_enabled?: boolean
           icon?: string
           id?: string
           is_active?: boolean
@@ -2427,6 +2536,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           distance_km?: number | null
+          grocery_enabled?: boolean
           icon?: string
           id?: string
           is_active?: boolean
@@ -3390,9 +3500,12 @@ export type Database = {
           created_at: string
           expected_cost: number
           id: string
+          invoice_reference: string | null
           market_id: string | null
           market_name: string
           notes: string | null
+          partner_id: string | null
+          received_at: string | null
           status: string
           supplier_id: string
           supplier_name: string
@@ -3405,9 +3518,12 @@ export type Database = {
           created_at?: string
           expected_cost?: number
           id?: string
+          invoice_reference?: string | null
           market_id?: string | null
           market_name?: string
           notes?: string | null
+          partner_id?: string | null
+          received_at?: string | null
           status?: string
           supplier_id?: string
           supplier_name?: string
@@ -3419,9 +3535,12 @@ export type Database = {
           created_at?: string
           expected_cost?: number
           id?: string
+          invoice_reference?: string | null
           market_id?: string | null
           market_name?: string
           notes?: string | null
+          partner_id?: string | null
+          received_at?: string | null
           status?: string
           supplier_id?: string
           supplier_name?: string
@@ -3433,6 +3552,13 @@ export type Database = {
             columns: ["market_id"]
             isOneToOne: false
             referencedRelation: "partner_markets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_orders_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "mp_partners"
             referencedColumns: ["id"]
           },
         ]
@@ -4081,7 +4207,29 @@ export type Database = {
         Args: { p_admin: string; p_customer: string }
         Returns: number
       }
+      studio_batch_stock: {
+        Args: { p_ids: string[] }
+        Returns: {
+          available_qty: number
+          listing_id: string
+        }[]
+      }
       studio_operational_counts: { Args: { p_partner: string }; Returns: Json }
+      studio_receive_batch: {
+        Args: {
+          p_expiry: string
+          p_invoice: string
+          p_listing: string
+          p_number: string
+          p_opening?: boolean
+          p_partner: string
+          p_purchase: string
+          p_qty: number
+          p_receipt: string
+          p_supplier: string
+        }
+        Returns: string
+      }
       studio_save_product_stock: {
         Args: {
           p_id: string

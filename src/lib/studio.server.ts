@@ -49,7 +49,7 @@ export async function requireStudio(token: string, opts: { partnerId?: string | 
   if (!partners.length) throw new StudioError("No Partner Studio business is linked to this number.");
   const partner = opts.partnerId ? partners.find(p => p.id === opts.partnerId) : partners[0];
   if (!partner) throw new StudioError("You can only manage your own business.");
-  if (opts.page && !canUse(partner.kind, opts.page)) throw new StudioError("This section isn't available for your business type.");
+  if (opts.page && !canUse(partner.kind, opts.page, !!partner["grocery_enabled"])) throw new StudioError("This section isn't available for your business type.");
   if (opts.write && partner.account_status === "SUSPENDED") throw new StudioError("Your account is suspended. Please contact Kartogo support.");
   return { session: s, partner, partners, d: await db() };
 }

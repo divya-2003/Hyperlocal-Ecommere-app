@@ -4,8 +4,9 @@ import { useOrders } from "@/lib/store";
 import { verifyAdminAccessFn, type AdminSessionAccess } from "@/lib/admin-access.functions";
 import { canOpenAdminPath, type AdminPermission } from "@/lib/admin-access.shared";
 import { PartnerMenu, useLeaveCustomerMode } from "@/components/PartnerMenu";
+import { ADMIN_GROUPS, adminGroupFor } from "@/lib/admin-navigation";
 import { backGestureOvershoot } from "@/lib/admin-back";
-import { Sparkles, LayoutDashboard, Boxes, ClipboardList, Bike, PackageX, Star, Flame, BadgeIndianRupee, Store, Inbox, Sheet as SheetIcon, CalendarDays, Package, BarChart3, Printer, UserRound, BellRing, MapPin, UsersRound, Clock, ExternalLink, RefreshCw, Search, X } from "lucide-react";
+import { Sparkles, LayoutDashboard, Boxes, ClipboardList, Bike, PackageX, Star, Flame, BadgeIndianRupee, Store, Inbox, Sheet as SheetIcon, CalendarDays, Package, BarChart3, Printer, UserRound, BellRing, MapPin, UsersRound, Clock, ExternalLink, RefreshCw, Search, X, ChevronDown, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { renewSessions } from "@/lib/session-keeper";
 import { logAdminActivityFn } from "@/lib/admin-activity.functions";
@@ -160,67 +161,51 @@ function AdminLayout() {
     setCancelSeenCount(cancelledCount);
   };
 
-  const NavList = ({ onNavigate }: { onNavigate?: () => void }) => (
-    <nav className="flex flex-col gap-1">
-      {NAV.filter((n) => {
-        // The route context can be missing (SSR, or a verification hiccup that
-        // deliberately keeps the session alive). Show the full menu rather than
-        // crashing the whole admin shell — every page re-checks access anyway.
-        if (!routeAccess || !Array.isArray(routeAccess.permissions)) return true;
-        return routeAccess.permissions.includes(n.permission) || canOpenAdminPath(routeAccess, n.to);
-      }).filter(n => !q.trim() || n.label.toLowerCase().includes(q.trim().toLowerCase())).map(n => {
-        const active = isActive(n.to);
-        const badge = n.to === "/admin/cancellations" && unseenCancellations > 0 ? unseenCancellations : null;
-        return (
-          <div key={n.to}>
-          {n.to === "/admin/whatsapp-recommendations" && <div className="px-3 pb-1 pt-3 text-xs font-semibold uppercase text-muted-foreground">Customer Growth</div>}
-          <Link
-            key={n.to}
-            to={n.to}
-            onClick={() => {
-              if (n.to === "/admin/cancellations") markCancellationsSeen();
-              onNavigate?.();
-            }}
-            className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${active ? "bg-primary text-primary-foreground" : "hover:bg-secondary"}`}
-          >
-            <n.icon className="h-4 w-4" /> {n.label}
-            {badge !== null && (
-              <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold ${active ? "bg-primary-foreground text-primary" : "bg-destructive text-destructive-foreground"}`}>{badge}</span>
-            )}
-          </Link>
-          </div>
-        );
+  const visiblePages = NAV.filter(n => !routeAccess || !Array.isArray(routeAccess.permissions) || routeAccess.permissions.includes(n.permission) || canOpenAdminPath(routeAccess, n.to));
+  const NavList = ({ onNavigate, dark = false }: { onNavigate?: () => void; dark?: boolean }) => (
+    <nav aria-label="Admin navigation" className="space-y-2">
+      {ADMIN_GROUPS.map(([group]) => {
+        const pages = visiblePages.filter(n => adminGroupFor(n.to) === group).filter(n => !q.trim() || `${group} ${n.label}`.toLowerCase().includes(q.trim().toLowerCase()));
+        if (!pages.length) return null;
+        return <details key={`${group}-${path}-${!!q}`} open={!!q || pages.some(n => isActive(n.to)) || group === "Overview"} className="group">
+          <summary className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-widest ${dark ? "text-brand-on-navy/60 hover:text-brand-on-navy" : "text-muted-foreground"}`}>
+            {group}<ChevronDown className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="space-y-0.5">{pages.map(n => {
+            const active = isActive(n.to);
+            const badge = n.to === "/admin/cancellations" && unseenCancellations > 0 ? unseenCancellations : null;
+            return <Link key={n.to} to={n.to} aria-current={active ? "page" : undefined} onClick={() => { if (n.to === "/admin/cancellations") markCancellationsSeen(); onNavigate?.(); }}
+              className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition ${active ? "bg-primary text-primary-foreground" : dark ? "text-brand-on-navy/80 hover:bg-brand-on-navy/10" : "hover:bg-secondary"}`}>
+              <n.icon className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1">{n.label}</span>
+              {badge !== null && <span className="rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-destructive-foreground">{badge}</span>}
+            </Link>;
+          })}</div>
+        </details>;
       })}
     </nav>
   );
+  const pageTitle = visiblePages.find(n => isActive(n.to) && n.to !== "/admin")?.label ?? "Dashboard";
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Top bar — same layout as the seller portal; the side menu lives inside the three-line button on every screen size */}
-      <div className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 md:px-6">
-          <PartnerMenu title="Admin" closeKey={path}>
-            {(close) => (
-              <div className="flex flex-col gap-1">
-                <div className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Admin portal</div>
-                <NavList onNavigate={close} />
-              </div>
-            )}
-          </PartnerMenu>
-          <span className="min-w-0 truncate font-display text-sm font-bold md:text-base">Admin</span>
-          <Link
-            to="/admin/account"
-            aria-label="Admin account"
-            className="ml-auto grid h-9 w-9 place-items-center rounded-full border border-border bg-card hover:bg-secondary"
-          >
-            <UserRound className="h-4 w-4" />
-          </Link>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-7xl px-4 pb-6 pt-4 md:px-6 md:py-6">
-        <main className="min-w-0">
-          <AdminPageTools q={q} setQ={setQ} pages={NAV.filter(n => !routeAccess || !Array.isArray(routeAccess.permissions) || routeAccess.permissions.includes(n.permission) || canOpenAdminPath(routeAccess, n.to))} />
+    <div className="management-platform font-studio flex min-h-screen bg-background">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-brand-navy text-brand-on-navy lg:flex">
+        <div className="border-b border-brand-on-navy/10 px-5 py-5"><div className="text-xl font-extrabold tracking-tight">Kartogo<span className="text-primary">.</span></div><div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-on-navy/60">Founder console</div></div>
+        <div className="flex-1 overflow-y-auto p-3"><NavList dark /></div>
+        <Link to="/admin/account" className="flex items-center gap-3 border-t border-brand-on-navy/10 p-4 text-sm hover:bg-brand-on-navy/10"><UserRound className="h-5 w-5" /><div><div className="font-semibold">Admin account</div><div className="text-xs text-brand-on-navy/60">Account &amp; preferences</div></div></Link>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+          <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-3 px-3 md:px-6">
+            <div className="lg:hidden"><PartnerMenu title="Founder console" closeKey={path}>{close => <NavList onNavigate={close} />}</PartnerMenu></div>
+            <div className="min-w-0"><div className="hidden text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:block">Kartogo management</div><div className="truncate text-sm font-bold md:text-base">{pageTitle}</div></div>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {visiblePages.some(n => n.to === "/admin/notifications") && <Link to="/admin/notifications" aria-label="Admin notifications" className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-card hover:bg-secondary"><Bell className="h-4 w-4" /></Link>}
+              <Link to="/admin/account" aria-label="Admin account" className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary hover:bg-secondary"><UserRound className="h-5 w-5" /></Link>
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto max-w-[1600px] px-3 py-4 md:px-6 md:py-6">
+          <AdminPageTools q={q} setQ={setQ} pages={visiblePages} />
         </main>
       </div>
     </div>

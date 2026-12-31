@@ -6,7 +6,7 @@ import type { BookingMode, StudioKind } from "@/lib/studio";
 export type StudioMe = {
   partners: { id: string; name: string; kind: StudioKind; icon: string }[];
   partner: {
-    id: string; slug: string; name: string; kind: StudioKind; icon: string; partner_type: string;
+    grocery_enabled: boolean; id: string; slug: string; name: string; kind: StudioKind; icon: string; partner_type: string;
     description: string | null; address: string | null; service_area: string | null; photos: string[];
     logo_url: string | null; business_phone: string | null; lat: number | null; lng: number | null;
     opens_at: string | null; closes_at: string | null; weekly_off: number[]; closed_dates: string[];

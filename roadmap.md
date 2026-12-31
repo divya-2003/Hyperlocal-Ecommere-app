@@ -225,3 +225,14 @@
 - [ ] Dedicated healthcare workflows and real provider records; full restaurant-in-Studio integration; multi-batch inventory — not supplied by the present business model/workflows, and no generic medical substitute is introduced.
 - [ ] Historical migration 0017 replay on a different catalogue — its already-applied rollback check names p7; applied migration history was not rewritten. Current shared Cloud applied successfully.
 - [ ] Existing signed-out direct admin URL renders its shell — retained for the postponed sign-in phase; signed-in operational UI and permissions are not claimed verified.
+
+## Unified management platform redesign (uploaded master document)
+- [ ] Map requirements to existing portals and preserve postponed financial/auth systems
+- [ ] Extend Grocery Seller navigation, product details, categories, stock and replenishment in Partner Studio
+- [ ] Add safe batch receipts, FEFO stock allocation and expiry validation without duplicating ordering
+- [ ] Add grouped persistent admin desktop sidebar and consistent management styling
+- [ ] Add mobile-first rider Home / Orders / Earnings / History / Profile navigation
+- [ ] Verify unit rules, database stock rollbacks, browser layouts and existing routes
+- [ ] Enable the first real Grocery Seller — waiting for the business choice
+- [ ] Document reused modules and remaining limitations
+- [ ] Enable grocery tools for the existing Furniture Studio business without discarding furniture records — awaiting combined/grocery-only choice

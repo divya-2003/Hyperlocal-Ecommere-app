@@ -29,7 +29,7 @@ function NavList({ onPick, collapsed = false, dark = false }: { onPick?: () => v
   const current = pageForPath(path);
   return (
     <nav className="flex flex-col gap-0.5" aria-label="Partner Studio">
-      {studioPages(me.partner.kind).map((p) => {
+      {studioPages(me.partner.kind, me.partner.grocery_enabled).map((p) => {
         const n = STUDIO_NAV[p];
         const active = current === p;
         const tone = dark
@@ -60,10 +60,10 @@ function StudioShell() {
   }, []);
   const toggle = () => { setCollapsed(c => { try { localStorage.setItem("qk_studio_collapsed", c ? "0" : "1"); } catch { /* noop */ } return !c; }); };
   const page = pageForPath(path);
-  const allowed = !me || canUse(me.partner.kind, page);
+  const allowed = !me || canUse(me.partner.kind, page, me.partner.grocery_enabled);
 
   return (
-    <div className="font-studio flex min-h-screen bg-studio-surface text-foreground">
+    <div className="management-platform font-studio flex min-h-screen bg-studio-surface text-foreground">
       {/* Desktop: collapsible dark-navy sidebar */}
       <aside className={`sticky top-0 hidden h-screen shrink-0 flex-col bg-brand-navy text-brand-on-navy transition-[width] md:flex ${collapsed ? "w-16" : "w-60"}`}>
         <div className={`flex h-14 items-center gap-2 border-b border-brand-on-navy/10 px-3 ${collapsed ? "justify-center" : ""}`}>
@@ -97,7 +97,7 @@ function StudioShell() {
               {me.partners.map(p => <option key={p.id} value={p.id}>{p.icon} {p.name}</option>)}
             </select>
           ) : <span className="min-w-0 truncate text-sm font-semibold md:text-base">{me?.partner.name ?? "Partner Studio"}</span>}
-          <span className="hidden rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold sm:inline">{me ? (me.partner.kind === "furniture" ? "Furniture seller" : "Service provider") : ""}</span>
+          <span className="hidden rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold sm:inline">{me ? (me.partner.kind === "furniture" ? "Furniture seller" : me.partner.kind === "retail" ? "Retail seller" : me.partner.kind === "grocery" ? "Grocery seller" : "Service provider") : ""}</span>
           <div className="ml-auto flex items-center gap-2">
             <Link to="/supplier/studio/notifications" aria-label={`Notifications${me?.unread ? `, ${me.unread} unread` : ""}`} className="relative grid h-9 w-9 place-items-center rounded-full border border-border bg-card hover:bg-secondary">
               <Bell className="h-4 w-4" />

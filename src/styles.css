@@ -251,3 +251,20 @@ body:has(nav[data-bottom-nav]) .above-bnav { bottom: calc(3.6rem + env(safe-area
 .operational-pin-rider { stroke:var(--card); fill:var(--primary); fill-opacity:1; stroke-width:3; }
 .operational-pin-pickup { stroke:var(--card); fill:var(--leaf); fill-opacity:1; stroke-width:2; }
 .operational-pin-drop { stroke:var(--card); fill:var(--foreground); fill-opacity:1; stroke-width:2; }
+
+/* Scoped management palette: never changes the customer storefront. */
+.management-platform {
+  --background: #f5f7fb; --foreground: #17213b;
+  --primary: #2563eb; --primary-foreground: #ffffff;
+  --secondary: #eef2f8; --secondary-foreground: #17213b;
+  --muted: #eef2f8; --muted-foreground: #64748b;
+  --accent: #e8efff; --accent-foreground: #173f9f;
+  --border: #dfe5ef; --input: #dfe5ef; --ring: #2563eb;
+  --saffron: #f59e0b; --saffron-foreground: #92400e;
+  --leaf: #15803d; --leaf-foreground: #ffffff;
+  --studio-surface: #f5f7fb;
+}
+.management-platform main { min-width: 0; }
+.management-platform details > summary { list-style: none; }
+.management-platform details > summary::-webkit-details-marker { display: none; }
+.management-platform :is(input,select,textarea) { max-width: 100%; }

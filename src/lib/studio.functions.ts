@@ -28,7 +28,7 @@ export const studioMeFn = createServerFn({ method: "POST" })
       return {
         partners: partners.map(p => ({ id: p.id, name: p.name, kind: p.kind, icon: p.icon })),
         partner: {
-          id: partner.id, slug: partner.slug, name: partner.name, kind: partner.kind, icon: partner.icon, partner_type: partner.partner_type,
+          grocery_enabled: !!partner["grocery_enabled"], id: partner.id, slug: partner.slug, name: partner.name, kind: partner.kind, icon: partner.icon, partner_type: partner.partner_type,
           description: partner.description, address: partner.address, service_area: partner.service_area, photos: partner.photos ?? [],
           logo_url: partner.logo_url, business_phone: partner.business_phone, lat: partner.lat, lng: partner.lng,
           opens_at: partner.opens_at, closes_at: partner.closes_at, weekly_off: partner.weekly_off ?? [], closed_dates: partner.closed_dates ?? [],

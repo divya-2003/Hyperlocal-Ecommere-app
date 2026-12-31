@@ -1,7 +1,7 @@
 // Browser-safe Partner Studio rules shared by the seller dashboards, the
 // customer booking flow and the server. No server-only imports here.
 
-export type StudioKind = "furniture" | "retail" | "service";
+export type StudioKind = "furniture" | "retail" | "grocery" | "service";
 export type BookingMode = "INSTANT" | "SELLER_APPROVAL" | "BOOKING_REQUEST";
 export type AppointmentStatus = "PENDING" | "CONFIRMED" | "REJECTED" | "RESCHEDULED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
 export type AppointmentAction = "ACCEPT" | "REJECT" | "CONFIRM" | "RESCHEDULE" | "CANCEL" | "COMPLETE" | "NO_SHOW";
@@ -33,24 +33,27 @@ export function studioKindOf(p: { partner_type?: string | null; category_slugs?:
   const categories=p.category_slugs??[];
   if (/HEALTH|HOSPITAL|CLINIC|DOCTOR|DIAGNOSTIC|PHARMACY|RESTAURANT|KITCHEN/.test(t) || categories.some(c=>/hospital|clinic|doctor|diagnostic|healthcare|pharmacy|restaurant/.test(c))) return null;
   if (t === "FURNITURE_SELLER" || (p.category_slugs ?? []).includes("furniture")) return "furniture";
-  if (["RETAILER","GROCERY_RETAILER","ELECTRONICS_SELLER"].includes(t) || categories.includes("electronics")) return "retail";
+  if (["GROCERY_RETAILER", "GROCERY_SELLER"].includes(t)) return "grocery";
+  if (["RETAILER","ELECTRONICS_SELLER"].includes(t) || categories.includes("electronics")) return "retail";
   return ["SERVICE_PROVIDER","HOME_SERVICE_PROVIDER","PROFESSIONAL","EVENT_PROVIDER"].includes(t) ? "service" : null;
 }
 
 export type StudioPage =
   | "overview" | "orders" | "inventory" | "services" | "appointments" | "availability" | "enquiries" | "professionals"
-  | "customers" | "notifications" | "reviews" | "reports" | "profile" | "settings";
+  | "categories" | "stock" | "replenishment" | "customers" | "notifications" | "reviews" | "reports" | "profile" | "settings";
 
 const FURNITURE_PAGES: StudioPage[] = ["overview", "orders", "inventory", "appointments", "enquiries", "customers", "notifications", "reviews", "reports", "profile", "settings", "professionals"];
 const SERVICE_PAGES: StudioPage[] = ["overview", "services", "appointments", "availability", "professionals", "customers", "notifications", "reviews", "reports", "profile", "settings"];
 
 /** Pages a business kind may open. The server enforces the same rule for every write. */
-export function studioPages(kind: StudioKind): StudioPage[] {
+export function studioPages(kind: StudioKind, groceryEnabled = false): StudioPage[] {
+  if (kind === "grocery") return ["overview", "orders", "inventory", "categories", "stock", "replenishment", "customers", "notifications", "reviews", "reports", "profile", "settings"];
+  if (kind === "furniture" && groceryEnabled) return [...FURNITURE_PAGES.slice(0, 3), "categories", "stock", "replenishment", ...FURNITURE_PAGES.slice(3)];
   if (kind === "retail") return ["overview","orders","inventory","enquiries","customers","notifications","reviews","reports","profile","settings"];
   return kind === "furniture" ? FURNITURE_PAGES : SERVICE_PAGES;
 }
-export function canUse(kind: StudioKind, page: StudioPage): boolean {
-  return studioPages(kind).includes(page);
+export function canUse(kind: StudioKind, page: StudioPage, groceryEnabled = false): boolean {
+  return studioPages(kind, groceryEnabled).includes(page);
 }
 
 /** Which actions a seller may take on an appointment in a given state. */
