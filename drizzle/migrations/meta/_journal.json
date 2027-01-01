@@ -232,6 +232,13 @@
       "when": 1798687769533,
       "tag": "0032_studio_grocery_batches_and_purchases",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798816667110,
+      "tag": "0033_studio_grocery_receipts_and_summaries",
+      "breakpoints": true
     }
   ]
 }

@@ -4207,6 +4207,15 @@ export type Database = {
         Args: { p_admin: string; p_customer: string }
         Returns: number
       }
+      studio_adjust_batch: {
+        Args: {
+          p_batch: string
+          p_partner: string
+          p_reason: string
+          p_remaining: number
+        }
+        Returns: undefined
+      }
       studio_batch_stock: {
         Args: { p_ids: string[] }
         Returns: {
@@ -4214,6 +4223,22 @@ export type Database = {
           listing_id: string
         }[]
       }
+      studio_create_purchase: {
+        Args: {
+          p_id: string
+          p_invoice: string
+          p_items: Json
+          p_notes: string
+          p_partner: string
+          p_supplier: string
+        }
+        Returns: string
+      }
+      studio_grocery_report: {
+        Args: { p_from: string; p_partner: string; p_to: string }
+        Returns: Json
+      }
+      studio_grocery_summary: { Args: { p_partner: string }; Returns: Json }
       studio_operational_counts: { Args: { p_partner: string }; Returns: Json }
       studio_receive_batch: {
         Args: {
@@ -4229,6 +4254,10 @@ export type Database = {
           p_supplier: string
         }
         Returns: string
+      }
+      studio_receive_purchase: {
+        Args: { p_batches?: Json; p_id: string; p_partner: string }
+        Returns: undefined
       }
       studio_save_product_stock: {
         Args: {

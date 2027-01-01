@@ -357,7 +357,7 @@ export const listPurchaseOrdersFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const actor = await authorize(data.adminToken, data.supplierToken);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: allOrders } = await supabaseAdmin.from("purchase_orders").select("*").order("created_at", { ascending: false }).limit(200);
+    const { data: allOrders } = await supabaseAdmin.from("purchase_orders").select("*").is("partner_id",null).order("created_at", { ascending: false }).limit(200);
     let orders = allOrders ?? [];
     if (actor.kind === "supplier") {
       // Suppliers only see purchase orders whose every item is in their categories.
@@ -393,6 +393,7 @@ export const setPurchaseOrderStatusFn = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: po } = await supabaseAdmin.from("purchase_orders").select("*").eq("id", data.id).maybeSingle();
     if (!po) throw new Error("Purchase order not found");
+    if (po.partner_id) throw new Error("Studio purchases must be received through the business Partner Studio.");
     if (actor.kind === "supplier" && !(await supplierOwnedPurchaseOrders(actor, [data.id])).has(data.id)) {
       throw new Error("This purchase order isn't for your products");
     }

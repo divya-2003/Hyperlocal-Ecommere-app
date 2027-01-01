@@ -8,7 +8,7 @@ import { z } from "zod";
 async function db() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // New tables are not yet in the generated types.
-  return supabaseAdmin as unknown as { from: (t: string) => any };
+  return supabaseAdmin as unknown as import("./studio.server").Db;
 }
 async function customer(token?: string) {
   const { verifyCustomerToken } = await import("./auth-tokens.server");
@@ -43,7 +43,8 @@ export const listCategoryFn = createServerFn({ method: "POST" })
       s.from("mp_listings").select(`*, partner:mp_partners(${PARTNER_LITE})`).eq("category_slug", data.slug).eq("is_active", true),
       s.from("mp_partners").select("*").contains("category_slugs", [data.slug]).eq("is_active", true),
     ]);
-    return { category, listings: listings ?? [], partners: pubAll(partners) };
+    const { withBatchStock } = await import("./studio-stock.server");
+    return { category, listings: await withBatchStock(s, listings ?? []), partners: pubAll(partners) };
   });
 
 export const homeMarketplaceFn = createServerFn({ method: "GET" }).handler(async () => {
@@ -53,7 +54,8 @@ export const homeMarketplaceFn = createServerFn({ method: "GET" }).handler(async
     s.from("mp_listings").select(`*, partner:mp_partners(${PARTNER_LITE})`).eq("is_active", true).order("created_at", { ascending: false }).limit(8),
     s.from("mp_partners").select("*").eq("is_active", true).order("created_at", { ascending: false }).limit(8),
   ]);
-  return { trending: trending ?? [], fresh: fresh ?? [], stores: pubAll(stores) };
+  const { withBatchStock } = await import("./studio-stock.server");
+  return { trending: await withBatchStock(s, trending ?? []), fresh: await withBatchStock(s, fresh ?? []), stores: pubAll(stores) };
 });
 
 export const getPartnerFn = createServerFn({ method: "POST" })
@@ -68,7 +70,8 @@ export const getPartnerFn = createServerFn({ method: "POST" })
       s.from("mp_reviews").select("*").eq("partner_id", partner.id).order("created_at", { ascending: false }).limit(20),
       s.from("mp_staff").select("id,name,title,photo_url,rating").eq("partner_id", partner.id).eq("is_active", true),
     ]);
-    return { partner: pub(partner), listings: listings ?? [], reviews: reviews ?? [], staff: staff ?? [] };
+    const { withBatchStock } = await import("./studio-stock.server");
+    return { partner: pub(partner), listings: await withBatchStock(s, listings ?? []), reviews: reviews ?? [], staff: staff ?? [] };
   });
 
 export const getListingFn = createServerFn({ method: "POST" })
@@ -81,7 +84,9 @@ export const getListingFn = createServerFn({ method: "POST" })
       s.from("mp_listings").select("*").eq("partner_id", listing.partner_id).eq("is_active", true).neq("id", listing.id).limit(10),
       s.from("mp_reviews").select("*").or(`listing_id.eq.${listing.id},partner_id.eq.${listing.partner_id}`).limit(10),
     ]);
-    return { listing: { ...listing, partner: pub(listing.partner) }, siblings: siblings ?? [], reviews: reviews ?? [] };
+    const { withBatchStock } = await import("./studio-stock.server");
+    const [available] = await withBatchStock(s, [listing]);
+    return { listing: { ...available, partner: pub(listing.partner) }, siblings: await withBatchStock(s, siblings ?? []), reviews: reviews ?? [] };
   });
 
 // ---------- availability ----------
@@ -339,7 +344,8 @@ export const myFavoritesFn = createServerFn({ method: "POST" })
     ]);
     // A saved service is shown only while its business is visible too.
     const liveListings = (listings ?? []).filter((l: any) => l.partner?.is_active === true);
-    return { listings: liveListings, partners: pubAll(partners), keys: (favs ?? []).map((f: any) => `${f.entity_type}:${f.entity_id}`) };
+    const { withBatchStock } = await import("./studio-stock.server");
+    return { listings: await withBatchStock(s, liveListings), partners: pubAll(partners), keys: (favs ?? []).map((f: any) => `${f.entity_type}:${f.entity_id}`) };
   });
 
 export const toggleFavoriteFn = createServerFn({ method: "POST" })
@@ -375,5 +381,6 @@ export const searchMarketplaceFn = createServerFn({ method: "POST" })
     }
     const seen = new Set<string>();
     const merged = [...(listings ?? []), ...extra].filter((l: any) => (seen.has(l.id) ? false : (seen.add(l.id), true)));
-    return { listings: merged, partners: partners ?? [] };
+    const { withBatchStock } = await import("./studio-stock.server");
+    return { listings: await withBatchStock(s, merged), partners: partners ?? [] };
   });

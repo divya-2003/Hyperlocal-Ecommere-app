@@ -108,6 +108,7 @@ import { Route as ApiPublicInventoryDigestRouteImport } from './routes/api/publi
 import { Route as SupplierStudioIndexRouteImport } from './routes/supplier.studio.index'
 import { Route as SupplierStudioAppointmentsRouteImport } from './routes/supplier.studio.appointments'
 import { Route as SupplierStudioAvailabilityRouteImport } from './routes/supplier.studio.availability'
+import { Route as SupplierStudioCategoriesRouteImport } from './routes/supplier.studio.categories'
 import { Route as SupplierStudioCustomersRouteImport } from './routes/supplier.studio.customers'
 import { Route as SupplierStudioEnquiriesRouteImport } from './routes/supplier.studio.enquiries'
 import { Route as SupplierStudioInventoryRouteImport } from './routes/supplier.studio.inventory'
@@ -115,10 +116,12 @@ import { Route as SupplierStudioNotificationsRouteImport } from './routes/suppli
 import { Route as SupplierStudioOrdersRouteImport } from './routes/supplier.studio.orders'
 import { Route as SupplierStudioProfessionalsRouteImport } from './routes/supplier.studio.professionals'
 import { Route as SupplierStudioProfileRouteImport } from './routes/supplier.studio.profile'
+import { Route as SupplierStudioReplenishmentRouteImport } from './routes/supplier.studio.replenishment'
 import { Route as SupplierStudioReportsRouteImport } from './routes/supplier.studio.reports'
 import { Route as SupplierStudioReviewsRouteImport } from './routes/supplier.studio.reviews'
 import { Route as SupplierStudioServicesRouteImport } from './routes/supplier.studio.services'
 import { Route as SupplierStudioSettingsRouteImport } from './routes/supplier.studio.settings'
+import { Route as SupplierStudioStockRouteImport } from './routes/supplier.studio.stock'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -621,6 +624,12 @@ const SupplierStudioAvailabilityRoute =
     path: '/availability',
     getParentRoute: () => SupplierStudioRoute,
   } as any)
+const SupplierStudioCategoriesRoute =
+  SupplierStudioCategoriesRouteImport.update({
+    id: '/categories',
+    path: '/categories',
+    getParentRoute: () => SupplierStudioRoute,
+  } as any)
 const SupplierStudioCustomersRoute = SupplierStudioCustomersRouteImport.update({
   id: '/customers',
   path: '/customers',
@@ -658,6 +667,12 @@ const SupplierStudioProfileRoute = SupplierStudioProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => SupplierStudioRoute,
 } as any)
+const SupplierStudioReplenishmentRoute =
+  SupplierStudioReplenishmentRouteImport.update({
+    id: '/replenishment',
+    path: '/replenishment',
+    getParentRoute: () => SupplierStudioRoute,
+  } as any)
 const SupplierStudioReportsRoute = SupplierStudioReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -676,6 +691,11 @@ const SupplierStudioServicesRoute = SupplierStudioServicesRouteImport.update({
 const SupplierStudioSettingsRoute = SupplierStudioSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => SupplierStudioRoute,
+} as any)
+const SupplierStudioStockRoute = SupplierStudioStockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
   getParentRoute: () => SupplierStudioRoute,
 } as any)
 
@@ -778,6 +798,7 @@ export interface FileRoutesByFullPath {
   '/api/public/inventory-digest': typeof ApiPublicInventoryDigestRoute
   '/supplier/studio/appointments': typeof SupplierStudioAppointmentsRoute
   '/supplier/studio/availability': typeof SupplierStudioAvailabilityRoute
+  '/supplier/studio/categories': typeof SupplierStudioCategoriesRoute
   '/supplier/studio/customers': typeof SupplierStudioCustomersRoute
   '/supplier/studio/enquiries': typeof SupplierStudioEnquiriesRoute
   '/supplier/studio/inventory': typeof SupplierStudioInventoryRoute
@@ -785,10 +806,12 @@ export interface FileRoutesByFullPath {
   '/supplier/studio/orders': typeof SupplierStudioOrdersRoute
   '/supplier/studio/professionals': typeof SupplierStudioProfessionalsRoute
   '/supplier/studio/profile': typeof SupplierStudioProfileRoute
+  '/supplier/studio/replenishment': typeof SupplierStudioReplenishmentRoute
   '/supplier/studio/reports': typeof SupplierStudioReportsRoute
   '/supplier/studio/reviews': typeof SupplierStudioReviewsRoute
   '/supplier/studio/services': typeof SupplierStudioServicesRoute
   '/supplier/studio/settings': typeof SupplierStudioSettingsRoute
+  '/supplier/studio/stock': typeof SupplierStudioStockRoute
   '/supplier/studio/': typeof SupplierStudioIndexRoute
 }
 export interface FileRoutesByTo {
@@ -886,6 +909,7 @@ export interface FileRoutesByTo {
   '/api/public/inventory-digest': typeof ApiPublicInventoryDigestRoute
   '/supplier/studio/appointments': typeof SupplierStudioAppointmentsRoute
   '/supplier/studio/availability': typeof SupplierStudioAvailabilityRoute
+  '/supplier/studio/categories': typeof SupplierStudioCategoriesRoute
   '/supplier/studio/customers': typeof SupplierStudioCustomersRoute
   '/supplier/studio/enquiries': typeof SupplierStudioEnquiriesRoute
   '/supplier/studio/inventory': typeof SupplierStudioInventoryRoute
@@ -893,10 +917,12 @@ export interface FileRoutesByTo {
   '/supplier/studio/orders': typeof SupplierStudioOrdersRoute
   '/supplier/studio/professionals': typeof SupplierStudioProfessionalsRoute
   '/supplier/studio/profile': typeof SupplierStudioProfileRoute
+  '/supplier/studio/replenishment': typeof SupplierStudioReplenishmentRoute
   '/supplier/studio/reports': typeof SupplierStudioReportsRoute
   '/supplier/studio/reviews': typeof SupplierStudioReviewsRoute
   '/supplier/studio/services': typeof SupplierStudioServicesRoute
   '/supplier/studio/settings': typeof SupplierStudioSettingsRoute
+  '/supplier/studio/stock': typeof SupplierStudioStockRoute
   '/supplier/studio': typeof SupplierStudioIndexRoute
 }
 export interface FileRoutesById {
@@ -999,6 +1025,7 @@ export interface FileRoutesById {
   '/api/public/inventory-digest': typeof ApiPublicInventoryDigestRoute
   '/supplier/studio/appointments': typeof SupplierStudioAppointmentsRoute
   '/supplier/studio/availability': typeof SupplierStudioAvailabilityRoute
+  '/supplier/studio/categories': typeof SupplierStudioCategoriesRoute
   '/supplier/studio/customers': typeof SupplierStudioCustomersRoute
   '/supplier/studio/enquiries': typeof SupplierStudioEnquiriesRoute
   '/supplier/studio/inventory': typeof SupplierStudioInventoryRoute
@@ -1006,10 +1033,12 @@ export interface FileRoutesById {
   '/supplier/studio/orders': typeof SupplierStudioOrdersRoute
   '/supplier/studio/professionals': typeof SupplierStudioProfessionalsRoute
   '/supplier/studio/profile': typeof SupplierStudioProfileRoute
+  '/supplier/studio/replenishment': typeof SupplierStudioReplenishmentRoute
   '/supplier/studio/reports': typeof SupplierStudioReportsRoute
   '/supplier/studio/reviews': typeof SupplierStudioReviewsRoute
   '/supplier/studio/services': typeof SupplierStudioServicesRoute
   '/supplier/studio/settings': typeof SupplierStudioSettingsRoute
+  '/supplier/studio/stock': typeof SupplierStudioStockRoute
   '/supplier/studio/': typeof SupplierStudioIndexRoute
 }
 export interface FileRouteTypes {
@@ -1113,6 +1142,7 @@ export interface FileRouteTypes {
     | '/api/public/inventory-digest'
     | '/supplier/studio/appointments'
     | '/supplier/studio/availability'
+    | '/supplier/studio/categories'
     | '/supplier/studio/customers'
     | '/supplier/studio/enquiries'
     | '/supplier/studio/inventory'
@@ -1120,10 +1150,12 @@ export interface FileRouteTypes {
     | '/supplier/studio/orders'
     | '/supplier/studio/professionals'
     | '/supplier/studio/profile'
+    | '/supplier/studio/replenishment'
     | '/supplier/studio/reports'
     | '/supplier/studio/reviews'
     | '/supplier/studio/services'
     | '/supplier/studio/settings'
+    | '/supplier/studio/stock'
     | '/supplier/studio/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -1221,6 +1253,7 @@ export interface FileRouteTypes {
     | '/api/public/inventory-digest'
     | '/supplier/studio/appointments'
     | '/supplier/studio/availability'
+    | '/supplier/studio/categories'
     | '/supplier/studio/customers'
     | '/supplier/studio/enquiries'
     | '/supplier/studio/inventory'
@@ -1228,10 +1261,12 @@ export interface FileRouteTypes {
     | '/supplier/studio/orders'
     | '/supplier/studio/professionals'
     | '/supplier/studio/profile'
+    | '/supplier/studio/replenishment'
     | '/supplier/studio/reports'
     | '/supplier/studio/reviews'
     | '/supplier/studio/services'
     | '/supplier/studio/settings'
+    | '/supplier/studio/stock'
     | '/supplier/studio'
   id:
     | '__root__'
@@ -1333,6 +1368,7 @@ export interface FileRouteTypes {
     | '/api/public/inventory-digest'
     | '/supplier/studio/appointments'
     | '/supplier/studio/availability'
+    | '/supplier/studio/categories'
     | '/supplier/studio/customers'
     | '/supplier/studio/enquiries'
     | '/supplier/studio/inventory'
@@ -1340,10 +1376,12 @@ export interface FileRouteTypes {
     | '/supplier/studio/orders'
     | '/supplier/studio/professionals'
     | '/supplier/studio/profile'
+    | '/supplier/studio/replenishment'
     | '/supplier/studio/reports'
     | '/supplier/studio/reviews'
     | '/supplier/studio/services'
     | '/supplier/studio/settings'
+    | '/supplier/studio/stock'
     | '/supplier/studio/'
   fileRoutesById: FileRoutesById
 }
@@ -2092,6 +2130,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierStudioAvailabilityRouteImport
       parentRoute: typeof SupplierStudioRoute
     }
+    '/supplier/studio/categories': {
+      id: '/supplier/studio/categories'
+      path: '/categories'
+      fullPath: '/supplier/studio/categories'
+      preLoaderRoute: typeof SupplierStudioCategoriesRouteImport
+      parentRoute: typeof SupplierStudioRoute
+    }
     '/supplier/studio/customers': {
       id: '/supplier/studio/customers'
       path: '/customers'
@@ -2141,6 +2186,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierStudioProfileRouteImport
       parentRoute: typeof SupplierStudioRoute
     }
+    '/supplier/studio/replenishment': {
+      id: '/supplier/studio/replenishment'
+      path: '/replenishment'
+      fullPath: '/supplier/studio/replenishment'
+      preLoaderRoute: typeof SupplierStudioReplenishmentRouteImport
+      parentRoute: typeof SupplierStudioRoute
+    }
     '/supplier/studio/reports': {
       id: '/supplier/studio/reports'
       path: '/reports'
@@ -2167,6 +2219,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/supplier/studio/settings'
       preLoaderRoute: typeof SupplierStudioSettingsRouteImport
+      parentRoute: typeof SupplierStudioRoute
+    }
+    '/supplier/studio/stock': {
+      id: '/supplier/studio/stock'
+      path: '/stock'
+      fullPath: '/supplier/studio/stock'
+      preLoaderRoute: typeof SupplierStudioStockRouteImport
       parentRoute: typeof SupplierStudioRoute
     }
   }
@@ -2274,6 +2333,7 @@ const PrinterRouteWithChildren =
 interface SupplierStudioRouteChildren {
   SupplierStudioAppointmentsRoute: typeof SupplierStudioAppointmentsRoute
   SupplierStudioAvailabilityRoute: typeof SupplierStudioAvailabilityRoute
+  SupplierStudioCategoriesRoute: typeof SupplierStudioCategoriesRoute
   SupplierStudioCustomersRoute: typeof SupplierStudioCustomersRoute
   SupplierStudioEnquiriesRoute: typeof SupplierStudioEnquiriesRoute
   SupplierStudioInventoryRoute: typeof SupplierStudioInventoryRoute
@@ -2281,16 +2341,19 @@ interface SupplierStudioRouteChildren {
   SupplierStudioOrdersRoute: typeof SupplierStudioOrdersRoute
   SupplierStudioProfessionalsRoute: typeof SupplierStudioProfessionalsRoute
   SupplierStudioProfileRoute: typeof SupplierStudioProfileRoute
+  SupplierStudioReplenishmentRoute: typeof SupplierStudioReplenishmentRoute
   SupplierStudioReportsRoute: typeof SupplierStudioReportsRoute
   SupplierStudioReviewsRoute: typeof SupplierStudioReviewsRoute
   SupplierStudioServicesRoute: typeof SupplierStudioServicesRoute
   SupplierStudioSettingsRoute: typeof SupplierStudioSettingsRoute
+  SupplierStudioStockRoute: typeof SupplierStudioStockRoute
   SupplierStudioIndexRoute: typeof SupplierStudioIndexRoute
 }
 
 const SupplierStudioRouteChildren: SupplierStudioRouteChildren = {
   SupplierStudioAppointmentsRoute: SupplierStudioAppointmentsRoute,
   SupplierStudioAvailabilityRoute: SupplierStudioAvailabilityRoute,
+  SupplierStudioCategoriesRoute: SupplierStudioCategoriesRoute,
   SupplierStudioCustomersRoute: SupplierStudioCustomersRoute,
   SupplierStudioEnquiriesRoute: SupplierStudioEnquiriesRoute,
   SupplierStudioInventoryRoute: SupplierStudioInventoryRoute,
@@ -2298,10 +2361,12 @@ const SupplierStudioRouteChildren: SupplierStudioRouteChildren = {
   SupplierStudioOrdersRoute: SupplierStudioOrdersRoute,
   SupplierStudioProfessionalsRoute: SupplierStudioProfessionalsRoute,
   SupplierStudioProfileRoute: SupplierStudioProfileRoute,
+  SupplierStudioReplenishmentRoute: SupplierStudioReplenishmentRoute,
   SupplierStudioReportsRoute: SupplierStudioReportsRoute,
   SupplierStudioReviewsRoute: SupplierStudioReviewsRoute,
   SupplierStudioServicesRoute: SupplierStudioServicesRoute,
   SupplierStudioSettingsRoute: SupplierStudioSettingsRoute,
+  SupplierStudioStockRoute: SupplierStudioStockRoute,
   SupplierStudioIndexRoute: SupplierStudioIndexRoute,
 }
 

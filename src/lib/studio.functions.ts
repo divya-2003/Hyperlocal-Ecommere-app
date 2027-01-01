@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { groceryProductFields } from "./studio-stock";
 
 // Partner Studio server functions. Each one re-resolves the seller's business
 // from the signed seller token and checks category access on the server
@@ -108,6 +109,7 @@ export const studioOverviewFn = createServerFn({ method: "POST" })
 // ---------------- furniture inventory ----------------
 const variantSchema = z.object({ name: z.string().trim().min(1).max(60), sku: z.string().trim().max(60).optional().default(""), stock: z.number().int().min(0).max(100000).nullable().optional(), price: z.number().min(0).max(10_000_000).nullable().optional() });
 const productSchema = z.object({
+  ...groceryProductFields.shape,
   token: tok, partnerId: pid, id: z.string().uuid().nullable().optional(),
   name: z.string().trim().min(2).max(120), sku: z.string().trim().max(60).optional().default(""),
   category: z.string().trim().min(1).max(60), subcategory: z.string().trim().max(60).optional().default(""),
@@ -138,9 +140,12 @@ export const listInventoryFn = createServerFn({ method: "POST" })
     const { requireStudio, studioResult } = await import("./studio.server");
     return studioResult(async () => {
       const { partner, d } = await requireStudio(data.token, { partnerId: data.partnerId, page: "inventory" });
-      const { data: rows } = await d.from("mp_listings").select("*").eq("partner_id", partner.id).order("created_at", { ascending: false });
+      const { data: rows, error } = await d.from("mp_listings").select("*").eq("partner_id", partner.id).order("created_at", { ascending: false }).order("id");
+      if (error) throw new Error("Inventory could not be loaded");
+      const { withBatchStock } = await import("./studio-stock.server");
+      const products = await withBatchStock(d, rows ?? []);
       const { data: cats } = await d.from("mp_categories").select("slug,name").in("slug", partner.category_slugs ?? []);
-      return { products: (rows ?? []) as any[], categories: (cats ?? []) as { slug: string; name: string }[] };
+      return { products: products as any[], categories: (cats ?? []) as { slug: string; name: string }[] };
     });
   });
 
@@ -152,7 +157,10 @@ export const saveProductFn = createServerFn({ method: "POST" })
       const { partner, d } = await requireStudio(data.token, { partnerId: data.partnerId, page: "inventory", write: true });
       if (!(partner.category_slugs ?? []).includes(data.category)) throw new StudioError("Pick one of your business categories.");
       if (data.mrp != null && data.mrp < data.price) throw new StudioError("MRP can't be lower than the selling price.");
+      if (data.maximumStock != null && (data.maximumStock < data.lowStockThreshold || data.stock > data.maximumStock)) throw new StudioError("Maximum stock must cover counted stock and the low-stock threshold.");
+      const { data: previous } = data.id ? await d.from("mp_listings").select("attributes").eq("id", data.id).eq("partner_id", partner.id).maybeSingle() : { data: null };
       const attributes = {
+        ...(previous?.attributes ?? {}), barcode: data.barcode || undefined, unit: data.unit, gst_rate: data.gstRate, gst_classification: data.gstClassification, maximum_stock: data.maximumStock,
         brand: data.brand || undefined, material: data.material || undefined, colour: data.colour || undefined,
         dimensions: data.dimensions || undefined, weight: data.weight || undefined,
         delivery: data.deliveryAvailable ? "Home delivery available" : undefined,
