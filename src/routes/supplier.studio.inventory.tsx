@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+import { GROCERY_UNITS } from "@/lib/studio-stock";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Pencil, Plus, Power, Trash2, Upload, X } from "lucide-react";
@@ -13,6 +15,7 @@ import { useStudio, useStudioQuery } from "@/components/studio/StudioContext";
 import { ActiveBadge, ConfirmButton, Empty, ErrorBox, Field, Loading, PageHeader, Pager, StockBadge, Spinner, btnDanger, btnOutline, btnPrimary, inputCls, inr } from "@/components/studio/ui";
 
 export const Route = createFileRoute("/supplier/studio/inventory")({
+  validateSearch: z.object({ category: z.string().optional(), term: z.string().optional(), stock: z.string().optional(), status: z.string().optional(), sort: z.string().optional(), page: z.number().optional() }),
   component: Inventory,
   head: () => ({ meta: [{ title: "Inventory — Partner Studio" }, { name: "description", content: "Manage business products, stock and prices." }] }),
 });
@@ -24,12 +27,14 @@ function Inventory() {
   const { token, partnerId } = useStudio();
   const qc = useQueryClient();
   const q = useStudioQuery("inventory", (a) => listInventoryFn({ data: a }));
-  const [term, setTerm] = useState("");
-  const [cat, setCat] = useState("");
-  const [stock, setStock] = useState<"" | StockState>("");
-  const [status, setStatus] = useState<"" | "active" | "inactive">("");
-  const [sort, setSort] = useState("newest");
-  const [page, setPage] = useState(1);
+  const search = Route.useSearch(); const navigate = Route.useNavigate();
+  const term=search.term??"", cat=search.category??"", stock=search.stock??"", status=search.status??"", sort=search.sort??"newest", page=Math.max(1,Math.floor(search.page??1));
+  const setTerm=(term:string)=>navigate({search:prev=>({...prev,term,page:1})});
+  const setCat=(category:string)=>navigate({search:prev=>({...prev,category,page:1})});
+  const setStock=(stock:string)=>navigate({search:prev=>({...prev,stock,page:1})});
+  const setStatus=(status:string)=>navigate({search:prev=>({...prev,status,page:1})});
+  const setSort=(sort:string)=>navigate({search:prev=>({...prev,sort,page:1})});
+  const setPage=(page:number)=>navigate({search:prev=>({...prev,page})});
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<Product | null | undefined>(undefined);
   const [bulk, setBulk] = useState(false);
@@ -38,7 +43,7 @@ function Inventory() {
   const rows = useMemo(() => {
     const t = term.trim().toLowerCase();
     const list = ((q.data?.products ?? []) as Product[]).filter(p =>
-      (!t || `${p.name} ${p.sku ?? ""} ${p.attributes?.brand ?? ""}`.toLowerCase().includes(t)) &&
+      (!t || `${p.name} ${p.sku ?? ""} ${p.attributes?.barcode ?? ""} ${p.attributes?.brand ?? ""}`.toLowerCase().includes(t)) &&
       (!cat || p.category_slug === cat) && (!stock || stockState(p.stock_qty, p.low_stock_threshold) === stock) &&
       (!status || (status === "active") === p.is_active));
     const by: Record<string, (a: Product, b: Product) => number> = {
@@ -47,7 +52,7 @@ function Inventory() {
       price_asc: (a, b) => Number(a.price) - Number(b.price), price_desc: (a, b) => Number(b.price) - Number(a.price),
       stock_asc: (a, b) => Number(a.stock_qty ?? -1) - Number(b.stock_qty ?? -1),
     };
-    return list.sort(by[sort]);
+    return list.sort(by[sort] ?? by["newest"]);
   }, [q.data, term, cat, stock, status, sort]);
   const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
   const shown = rows.slice((Math.min(page, pages) - 1) * PER_PAGE, Math.min(page, pages) * PER_PAGE);
@@ -73,11 +78,11 @@ function Inventory() {
         <button className={btnPrimary} onClick={() => setEditing(null)}><Plus className="h-4 w-4" />Add product</button>
       </PageHeader>
       <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        <input aria-label="Search products" placeholder="Search name, SKU or brand" value={term} onChange={e => { setTerm(e.target.value); setPage(1); }} className={`${inputCls} lg:col-span-2`} />
-        <select aria-label="Category" value={cat} onChange={e => { setCat(e.target.value); setPage(1); }} className={inputCls}><option value="">All categories</option>{q.data?.categories.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select>
+        <input aria-label="Search products" placeholder="Search name, SKU, barcode or brand" value={term} onChange={e => { setTerm(e.target.value);  }} className={`${inputCls} lg:col-span-2`} />
+        <select aria-label="Category" value={cat} onChange={e => { setCat(e.target.value);  }} className={inputCls}><option value="">All categories</option>{q.data?.categories.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select>
         <div className="flex gap-2">
-          <select aria-label="Stock" value={stock} onChange={e => { setStock(e.target.value as never); setPage(1); }} className={inputCls}><option value="">Any stock</option><option value="in">In stock</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="untracked">Stock not set</option></select>
-          <select aria-label="Status" value={status} onChange={e => { setStatus(e.target.value as never); setPage(1); }} className={inputCls}><option value="">Any status</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+          <select aria-label="Stock" value={stock} onChange={e => { setStock(e.target.value as never);  }} className={inputCls}><option value="">Any stock</option><option value="in">In stock</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="untracked">Stock not set</option></select>
+          <select aria-label="Status" value={status} onChange={e => { setStatus(e.target.value as never);  }} className={inputCls}><option value="">Any status</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
         </div>
         <select aria-label="Sort" value={sort} onChange={e => setSort(e.target.value)} className={inputCls}><option value="newest">Newest first</option><option value="name">Name A–Z</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="stock_asc">Lowest stock first</option></select>
       </div>
@@ -100,7 +105,7 @@ function Inventory() {
               <thead className="border-b border-border bg-secondary/40 text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="w-10 p-3"><input type="checkbox" aria-label="Select all on page" checked={shown.every(p => sel.has(p.id))} onChange={e => setSel(s => { const n = new Set(s); shown.forEach(p => e.target.checked ? n.add(p.id) : n.delete(p.id)); return n; })} /></th>
-                  <th className="p-3">Product</th><th className="p-3">SKU</th><th className="p-3">Category</th><th className="p-3 text-right">Price</th><th className="p-3">Physical stock</th><th className="p-3">Reserved / Available / Sold</th><th className="p-3">Stock</th><th className="p-3">Status</th><th className="p-3 text-right">Actions</th>
+                  <th className="p-3">Product</th><th className="p-3">SKU / Barcode / Unit</th><th className="p-3">Category</th><th className="p-3 text-right">Price</th><th className="p-3">Physical stock</th><th className="p-3">Reserved / Available / Sold</th><th className="p-3">Stock</th><th className="p-3">Status</th><th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -108,10 +113,10 @@ function Inventory() {
                   <tr key={p.id}>
                     <td className="p-3"><input type="checkbox" aria-label={`Select ${p.name}`} checked={sel.has(p.id)} onChange={e => setSel(s => { const n = new Set(s); if (e.target.checked) n.add(p.id); else n.delete(p.id); return n; })} /></td>
                     <td className="p-3"><div className="flex items-center gap-2">{p.images?.[0] ? <img src={p.images[0]} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-lg bg-secondary">{p.icon}</span>}<span className="font-medium">{p.name}</span></div></td>
-                    <td className="p-3 text-muted-foreground">{p.sku || "—"}</td>
+                    <td className="p-3 text-muted-foreground">{p.sku || "—"}<div className="text-xs">{p.attributes?.barcode || "No barcode"} · {p.attributes?.unit ?? "Pieces"}</div></td>
                     <td className="p-3">{catName(p.category_slug)}{p.subcategory ? <span className="text-muted-foreground"> · {p.subcategory}</span> : null}</td>
                     <td className="p-3 text-right tabular-nums">{inr(Number(p.price ?? 0))}</td>
-                    <td className="p-3"><input aria-label={`Stock for ${p.name}`} type="number" min={0} defaultValue={p.stock_qty==null ? "" : Number(p.stock_qty)+Number(p.reserved_stock??0)} placeholder="Set" onBlur={e => quickStock(p, e.target.value)} onKeyDown={e => e.key === "Enter" && (e.target as HTMLInputElement).blur()} className="w-20 rounded-lg border border-input bg-background px-2 py-1 text-sm tabular-nums" /></td>
+                    <td className="p-3"><input aria-label={`Stock for ${p.name}`} type="number" min={0} defaultValue={p.stock_qty==null ? "" : Number(p.stock_qty)+Number(p.reserved_stock??0)} placeholder="Set" disabled={p.batch_tracked} title={p.batch_tracked ? "Use Stock Management to change batch stock" : undefined} onBlur={e => quickStock(p, e.target.value)} onKeyDown={e => e.key === "Enter" && (e.target as HTMLInputElement).blur()} className="w-20 rounded-lg border border-input bg-background px-2 py-1 text-sm tabular-nums" /></td>
                     <td className="p-3 tabular-nums">{p.reserved_stock??0} / {p.stock_qty??"Not counted"} / {p.sold_qty??0}</td>
                     <td className="p-3"><StockBadge s={stockState(p.stock_qty, p.low_stock_threshold)} /></td>
                     <td className="p-3"><ActiveBadge on={p.is_active} /></td>
@@ -143,6 +148,7 @@ function ProductDialog({ product, categories, onClose, onSaved }: { product: Pro
     name: product?.name ?? "", sku: product?.sku ?? "", category: product?.category_slug ?? categories[0]?.slug ?? "", subcategory: product?.subcategory ?? "",
     description: product?.description ?? "", images: (product?.images ?? []) as string[], price: product?.price != null ? String(product.price) : "",
     mrp: product?.mrp != null ? String(product.mrp) : "", stock: product?.stock_qty != null ? String(Number(product.stock_qty)+Number(product.reserved_stock??0)) : "", low: String(product?.low_stock_threshold ?? 3),
+    barcode: a.barcode ?? "", unit: a.unit ?? "Pieces", gst: String(a.gst_rate ?? 0), gstClassification: a.gst_classification ?? "", maximum: a.maximum_stock != null ? String(a.maximum_stock) : "",
     brand: a.brand ?? "", material: a.material ?? "", colour: a.colour ?? "", dimensions: a.dimensions ?? "", weight: a.weight ?? "",
     delivery: a.delivery_available ?? !!a.delivery, assembly: !!a.assembly, installation: !!a.installation, active: product?.is_active ?? true,
   });
@@ -159,6 +165,7 @@ function ProductDialog({ product, categories, onClose, onSaved }: { product: Pro
     const r = await saveProductFn({ data: {
       token, partnerId, id: product?.id ?? null, name: f.name, sku: f.sku, category: f.category, subcategory: f.subcategory, description: f.description,
       images: f.images, price, mrp: f.mrp ? Number(f.mrp) : null, stock, lowStockThreshold: Math.max(0, Math.round(Number(f.low) || 0)),
+      barcode: f.barcode, unit: f.unit, gstRate: Number(f.gst), gstClassification: f.gstClassification, maximumStock: f.maximum ? Number(f.maximum) : null,
       brand: f.brand, material: f.material, colour: f.colour, dimensions: f.dimensions, weight: f.weight,
       deliveryAvailable: f.delivery, assemblyAvailable: f.assembly, installationAvailable: f.installation,
       variants: variants.filter(v => v.name.trim()).map(v => ({ name: v.name.trim(), sku: v.sku.trim(), stock: v.stock, price: v.price })), isActive: f.active,
@@ -170,7 +177,7 @@ function ProductDialog({ product, categories, onClose, onSaved }: { product: Pro
   };
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="font-studio max-h-[92vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="management-platform font-studio max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>{product ? "Edit product" : "Add product"}</DialogTitle></DialogHeader>
         <form onSubmit={save} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -184,8 +191,15 @@ function ProductDialog({ product, categories, onClose, onSaved }: { product: Pro
           <div className="grid gap-3 sm:grid-cols-4">
             <Field label="Selling price (₹) *"><input required type="number" min={1} value={f.price} onChange={set("price")} className={inputCls} /></Field>
             <Field label="MRP (₹)"><input type="number" min={1} value={f.mrp} onChange={set("mrp")} className={inputCls} /></Field>
-            <Field label="Available quantity *"><input required type="number" min={0} value={f.stock} onChange={set("stock")} className={inputCls} /></Field>
+            <Field label="Physical stock (available + reserved) *"><input required type="number" min={0} value={f.stock} readOnly={product?.batch_tracked} onChange={set("stock")} className={inputCls} /></Field>
             <Field label="Low-stock alert at"><input type="number" min={0} value={f.low} onChange={set("low")} className={inputCls} /></Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Barcode"><input maxLength={80} value={f.barcode} onChange={set("barcode")} className={inputCls} /></Field>
+            <Field label="Unit of measurement"><select value={f.unit} onChange={set("unit")} className={inputCls}>{GROCERY_UNITS.map(u=><option key={u}>{u}</option>)}</select></Field>
+            <Field label="GST classification / HSN"><input value={f.gstClassification} onChange={set("gstClassification")} className={inputCls} /></Field>
+            <Field label="GST rate (%)"><input type="number" min={0} max={100} step="0.01" value={f.gst} onChange={set("gst")} className={inputCls} /></Field>
+            <Field label="Maximum stock threshold"><input type="number" min={0} max={100000} value={f.maximum} onChange={set("maximum")} className={inputCls} /></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Brand"><input value={f.brand} onChange={set("brand")} className={inputCls} /></Field>
@@ -256,7 +270,7 @@ function BulkDialog({ products, onClose, onDone }: { products: Product[]; onClos
   };
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="font-studio max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="management-platform font-studio max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader><DialogTitle>Bulk stock update</DialogTitle></DialogHeader>
         <div className="flex gap-2">
           <button className={mode === "table" ? btnPrimary : btnOutline} onClick={() => setMode("table")}>Edit list</button>

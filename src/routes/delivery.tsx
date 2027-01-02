@@ -1,4 +1,8 @@
 import { createFileRoute, useNavigate, redirect, Link } from "@tanstack/react-router";
+import { z } from "zod";
+import { riderView, type RiderView } from "@/lib/rider-navigation";
+import { RiderNavigation } from "@/components/logistics/RiderNavigation";
+import { RiderHistory } from "@/components/logistics/RiderHistory";
 import { DriverDispatchPanel } from "@/components/logistics/DriverDispatchPanel";
 import { RiderJobsPanel } from "@/components/logistics/RiderJobsPanel";
 import { useCallback, useEffect, useState } from "react";
@@ -19,6 +23,7 @@ import { renewSessions, SESSION_RENEWED_EVENT } from "@/lib/session-keeper";
 
 
 export const Route = createFileRoute("/delivery")({
+  validateSearch: z.object({ view:z.string().optional(), period:z.string().optional(), from:z.string().optional(), to:z.string().optional() }),
   beforeLoad: () => {
     if (typeof window === "undefined") return;
     // Delivery portal is gated on a saved driver session; missing session goes
@@ -37,6 +42,8 @@ type DeliveryStatus = "packed" | "out_for_delivery" | "delivered";
 type OrderRow = {
   id: string;
   created_at: string;
+  completed_at?: string | null;
+  cancelled_at?: string | null;
   customer_name: string;
   customer_phone: string | null;
   address: string;
@@ -137,7 +144,9 @@ function Dashboard({ token, driver, onLogout, onExpired }: {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [tab, setTab] = useState<"available" | "active" | "returns" | "done">("available");
-  const [view, setView] = useState<"orders" | "account">("orders");
+  const search = Route.useSearch(); const navigate = Route.useNavigate();
+  const view=riderView(search.view);
+  const setView=(view:RiderView)=>{void navigate({search:prev=>({...prev,view})});};
   useLeaveCustomerMode();
   const [chatOrderId, setChatOrderId] = useState<string | null>(null);
 
@@ -282,16 +291,16 @@ function Dashboard({ token, driver, onLogout, onExpired }: {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-10">
+    <div className="management-platform font-studio min-h-screen bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8">
       {/* Header */}
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
           <PartnerMenu title={driver.name} closeKey={view}>
             {(close) => (
               <nav className="flex flex-col gap-1">
                 <div className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Delivery portal</div>
                 <button type="button" onClick={() => { setView("orders"); close(); }} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold ${view === "orders" ? "bg-primary text-primary-foreground" : "hover:bg-secondary"}`}>
-                  <IndianRupee className="h-4 w-4" /> Earnings &amp; orders
+                  <Package className="h-4 w-4" /> Orders
                 </button>
                 <button type="button" onClick={() => { setView("account"); close(); }} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold ${view === "account" ? "bg-primary text-primary-foreground" : "hover:bg-secondary"}`}>
                   <User2 className="h-4 w-4" /> Account
@@ -306,14 +315,18 @@ function Dashboard({ token, driver, onLogout, onExpired }: {
           <button onClick={() => void load()} className="ml-auto grid h-9 w-9 place-items-center rounded-lg border border-border hover:bg-secondary" aria-label="Refresh">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           </button>
-          <button onClick={() => setView(v => v === "account" ? "orders" : "account")} className={`grid h-9 w-9 place-items-center rounded-lg border border-border hover:bg-secondary ${view === "account" ? "bg-primary text-primary-foreground" : ""}`} aria-label="Account">
+          <button onClick={() => setView(view === "account" ? "home" : "account")} className={`grid h-9 w-9 place-items-center rounded-lg border border-border hover:bg-secondary ${view === "account" ? "bg-primary text-primary-foreground" : ""}`} aria-label="Account">
             <User2 className="h-4 w-4" />
           </button>
         </div>
       </header>
 
 
-      <div className="mx-auto max-w-2xl px-4 py-4">
+      <div className="mx-auto flex max-w-7xl gap-6 px-3 py-4 md:px-6 md:py-6">
+        <aside className="sticky top-24 hidden h-fit w-52 shrink-0 rounded-2xl border border-border bg-card p-3 lg:block"><div className="px-4 py-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Delivery workspace</div><RiderNavigation view={view} onPick={setView} desktop /></aside>
+        <main className="min-w-0 flex-1">
+        <div className={view === "home" || view === "orders" ? "mb-4" : "hidden"}>{token && <DriverDispatchPanel token={token} onAssigned={() => { void load(); }} />}</div>
+
         {view === "account" ? (
           <AccountView
             driver={driver}
@@ -322,11 +335,13 @@ function Dashboard({ token, driver, onLogout, onExpired }: {
             orders={orders}
             onLogout={onLogout}
           />
-        ) : (
+        ) : view === "earnings" ? (
+          <section className="space-y-4"><h1 className="text-2xl font-bold">Earnings</h1><p className="text-sm text-muted-foreground">Your existing delivery earnings display. Financial rules and payout processing are unchanged.</p><DailySummary orders={orders} returns={returns} /><EarningsSection orders={orders} deliveredCount={delivered.length} activeCount={active.length}/></section>
+        ) : view === "history" ? <RiderHistory orders={done}/> : (
         <>
-        {/* Earnings analysis first */}
+        <div className="mb-4"><h1 className="text-2xl font-bold">{view === "home" ? `Hello, ${driver.name}` : "Your orders"}</h1><p className="text-sm text-muted-foreground">{active.length ? `${active.length} active order${active.length===1?"":"s"} — keep your next pickup or delivery in view.` : "Go online when you are ready for your next delivery."}</p></div>
+        {/* Keep operational actions first; retain existing earnings logic. */}
         <DailySummary orders={orders} returns={returns} />
-        {token && <DriverDispatchPanel token={token} onAssigned={() => { void load(); }} />}
         {token && <RiderJobsPanel token={token} />}
 
 
@@ -360,7 +375,7 @@ function Dashboard({ token, driver, onLogout, onExpired }: {
           </div>
         ) : (
 
-          <div className="space-y-3">
+          <div className="grid gap-3 md:grid-cols-2">
             {visible.map(o => {
               const meta = STATUS_META[o.status] ?? STATUS_META.placed;
               const step = NEXT[o.status];
@@ -493,7 +508,10 @@ function Dashboard({ token, driver, onLogout, onExpired }: {
         )}
         </>
         )}
+        <div className="mt-6 flex items-center gap-3 rounded-xl border border-border bg-card p-3 text-sm"><ShieldAlert className="h-4 w-4 shrink-0 text-primary"/><span className="min-w-0 flex-1">Need help with a delivery?</span><Link to="/help" className="shrink-0 font-semibold text-primary">Help &amp; support</Link></div>
+        </main>
       </div>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"><RiderNavigation view={view} onPick={setView}/></div>
 
       {chatOrderId && (
         <OrderChat

@@ -1,0 +1,7 @@
+import { Home, Package, IndianRupee, History, UserRound, HelpCircle, type LucideIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import type { RiderView } from "@/lib/rider-navigation";
+const tabs: {view:RiderView;label:string;icon:LucideIcon}[]=[{view:"home",label:"Home",icon:Home},{view:"orders",label:"Orders",icon:Package},{view:"earnings",label:"Earnings",icon:IndianRupee},{view:"history",label:"History",icon:History},{view:"account",label:"Profile",icon:UserRound}];
+export function RiderNavigation({view,onPick,desktop=false}:{view:RiderView;onPick:(view:RiderView)=>void;desktop?:boolean}){
+ return <nav aria-label={desktop?"Delivery sidebar":"Delivery navigation"} className={desktop?"space-y-1":"grid grid-cols-5"}>{tabs.map(t=><button type="button" key={t.view} aria-current={t.view===view?"page":undefined} onClick={()=>onPick(t.view)} className={`${desktop?"flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm":"flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[10px]"} font-semibold transition ${t.view===view?desktop?"bg-primary text-primary-foreground":"text-primary":"text-muted-foreground hover:bg-secondary"}`}><t.icon className="h-5 w-5 shrink-0"/>{t.label}</button>)}{desktop&&<Link to="/help" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-muted-foreground hover:bg-secondary"><HelpCircle className="h-5 w-5"/>Help &amp; support</Link>}</nav>;
+}

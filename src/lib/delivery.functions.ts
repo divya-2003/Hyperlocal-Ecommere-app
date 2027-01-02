@@ -97,7 +97,12 @@ export const listDeliveryOrdersFn = createServerFn({ method: "POST" })
       .eq("delivery_boy_id", session.driverId)
       .order("created_at", { ascending: false });
     if (error) throw new Error("Orders could not be loaded. Please try again.");
-    return maskOrdersForDriver(rows ?? []);
+    const ids=(rows??[]).map(o=>o.id);
+    const { data: history, error: historyError } = ids.length ? await supabaseAdmin.from("order_status_log").select("order_id,to_status,changed_at").in("order_id",ids).in("to_status",["delivered","cancelled"]).order("changed_at",{ascending:true}) : {data:[],error:null};
+    if(historyError) throw new Error("Delivery history could not be loaded. Please try again.");
+    const completed=new Map<string,string>(); const cancelled=new Map<string,string>();
+    for(const h of history??[]) { if(h.to_status==="delivered"&&!completed.has(h.order_id)) completed.set(h.order_id,h.changed_at); if(h.to_status==="cancelled"&&!cancelled.has(h.order_id)) cancelled.set(h.order_id,h.changed_at); }
+    return maskOrdersForDriver(rows ?? []).map(o=>({...o,completed_at:completed.get(o.id)??null,cancelled_at:cancelled.get(o.id)??null}));
 
   });
 
